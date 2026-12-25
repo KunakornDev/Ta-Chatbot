@@ -1,0 +1,2 @@
+file LFM2.5-1.2B-Instruct-Q4_K_M.gguf
+-rw-r--r-- 1 runner runner 730895168 Dec 25 03:37 /tmp/m.gguf

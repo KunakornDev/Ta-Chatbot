@@ -1,0 +1,2 @@
+file gemma-4-E2B-it-Q4_K_M.gguf
+-rw-r--r-- 1 runner runner 3106738272 Dec 25 03:37 /tmp/m.gguf

@@ -1,0 +1,2 @@
+file Gemma-SEA-LION-v5-E2B-Q4_K_M.gguf
+-rw-r--r-- 1 runner runner 3427875808 Dec 25 03:37 /tmp/m.gguf

@@ -1,0 +1,2 @@
+file gemma-3-270m-it-Q8_0.gguf
+-rw-r--r-- 1 runner runner 291546144 Dec 25 03:37 /tmp/m.gguf
