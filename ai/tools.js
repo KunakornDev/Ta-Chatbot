@@ -18,7 +18,7 @@ function solve(q) { // สมการตัวแปรเดียว กำ�
   const D = b * b - 4 * a * c; if (D < -1e-9) return { v, x: [], line: eq + ' ไม่มีคำตอบที่เป็นจำนวนจริง', steps: 'b² - 4ac ติดลบ ถอดรากไม่ได้' }; const r = Math.sqrt(Math.max(0, D)), X = [...new Set([(-b + r) / 2 / a, (-b - r) / 2 / a].map(x => +x.toFixed(9)))]; return { v, x: X, line: eq + ' ได้ ' + X.map(x => v + ' = ' + num(x)).join(' หรือ '), steps: 'ใช้สูตร ' + v + ' = (-b ± √(b² - 4ac)) / 2a โดย a = ' + num(a) + ', b = ' + num(b) + ', c = ' + num(c) };
 }
 function facts(q, now = new Date()) { // ข้อเท็จจริงที่คำนวณจากคำถามได้เลย
-  const s = digits(q), out = []; let m; const e1 = solve(q); if (e1) return [e1.line];
+  const s = digits(q), out = []; let m; const e1 = solve(q); if (e1) return [e1.line]; const o1 = order(q); if (o1) return [o1.line];
   for (const e of s.match(/[(\d][\d\s.+\-*/×÷^%()xX]*[\d)%]/g) || []) if (/\d\s*%?\s*[+\-*/×÷^xX]\s*[-(]*\d/.test(e) && !/^\d{1,4}[-/]\d{1,2}([-/]\d{2,4})?$/.test(e.trim()) && !/^0\d[\d\- ]{7,}$/.test(e.trim())) { const v = evaluate(e); if (v != null) out.push(e.trim() + ' = ' + num(v)); }
   if ((m = new RegExp('(' + N + ')\\s*(?:%|เปอร์เซ็นต์|เปอร์เซนต์|percent)\\s*(?:ของ|of)\\s*(' + N + ')', 'i').exec(s))) out.push(m[1] + '% ของ ' + num(m[2]) + ' = ' + num(m[1] * m[2] / 100));
   if ((m = new RegExp('(' + N + ')\\s*(?:บาท)?\\s*(?:แล้ว)?\\s*(?:ลด(?:ราคา)?|discount)\\s*(' + N + ')\\s*(?:%|เปอร์เซ็นต์)', 'i').exec(s)) || (m = new RegExp('ราคา\\s*(' + N + ').{0,16}?ลด\\s*(' + N + ')\\s*(?:%|เปอร์เซ็นต์)').exec(s))) out.push('ราคา ' + num(m[1]) + ' ลด ' + m[2] + '% เหลือ ' + num(m[1] * (1 - m[2] / 100)));
@@ -30,6 +30,12 @@ function facts(q, now = new Date()) { // ข้อเท็จจริงที
 function badMath(text) { // หาสมการในคำตอบที่คิดผิด คืน [ที่ผิด, ค่าที่ถูก]
   const s = digits(text).replace(/\*\*/g, ''); for (const m of s.matchAll(/((?:\(?\s*\d+(?:\.\d+)?\s*%?\s*\)?\s*[+\-*/×÷xX]\s*)+\(?\d+(?:\.\d+)?\s*%?\)?)\s*=\s*(-?\d+(?:\.\d+)?)/g)) { const v = evaluate(m[1]); if (v != null && Math.abs(v - m[2]) > Math.max(.011, Math.abs(v) * .006)) return [m[0].trim(), num(v)]; } return null;
 }
+const OPP = { สูง: 'เตี้ย', เตี้ย: 'สูง', หนัก: 'เบา', เบา: 'หนัก', แก่: 'เด็ก', เด็ก: 'แก่', เร็ว: 'ช้า', ช้า: 'เร็ว', รวย: 'จน', จน: 'รวย', ใหญ่: 'เล็ก', เล็ก: 'ใหญ่', ยาว: 'สั้น', สั้น: 'ยาว', แพง: 'ถูก', ถูก: 'แพง' }, KEY = Object.keys(OPP).join('|');
+function order(q) { // "บอยสูงกว่าเก่ง เก่งสูงกว่านิด" -> เรียงลำดับให้ ถ้าเรียงได้แบบเดียว
+  const P = [...String(q).matchAll(new RegExp('([^\\s,:]{1,14}?)\\s*(' + KEY + ')กว่า\\s*([^\\s,?]{1,14})', 'g'))].map(m => [m[1].replace(/^(แต่|และ|ส่วน|แล้ว)/, ''), m[2], m[3].replace(/(แต่|และ)$/, '')]); if (P.length < 2) return null; const k = P[0][1], E = []; for (const [a, w, b] of P) { if (w === k) E.push([a, b]); else if (OPP[k] === w) E.push([b, a]); else return null; }
+  const S = new Set(E.flat()), L = []; while (S.size) { const top = [...S].filter(x => !E.some(([a, b]) => b === x && S.has(a))); if (top.length !== 1) return null; L.push(top[0]); S.delete(top[0]); }
+  const line = 'เรียงจาก' + k + 'สุดไป' + OPP[k] + 'สุด: ' + L.join(' > '), m = new RegExp('(ใคร|คนไหน|ตัวไหน|อันไหน|อะไร)\\s*(' + k + '|' + OPP[k] + ')\\s*(ที่)?สุด').exec(q); return { L, line, say: m ? (m[2] === k ? L[0] : L[L.length - 1]) + m[2] + 'สุด\n' + line : '' };
+}
 function whole(q, f) { // ผลคำนวณนี้ใช้เลขในโจทย์ครบทุกตัวไหม ไม่ครบแปลว่าโจทย์ยังมีขั้นต่อไป
   const n = s => (digits(s).match(/\d+(?:\.\d+)?/g) || []).map(Number), N = n(q); return /^เริ่ม /.test(f) ? N.length <= 4 : /^ราคา |% ของ /.test(f) ? N.length <= 2 : /^เกิดปี/.test(f) ? N.length <= 1 : N.every(x => n(f).includes(x));
 }
@@ -37,5 +43,5 @@ function say(f) { // เล่าผลคำนวณเป็นภาษา�
   let m; if ((m = /^เริ่ม (\d\d):(\d\d) บวก (\d+) นาที = (\d\d:\d\d)$/.exec(f))) return m[4].replace(/^0/, '') + ' น.\n' + +m[1] + ':' + m[2] + ' บวกไป ' + [m[3] >= 60 ? Math.floor(m[3] / 60) + ' ชั่วโมง' : '', m[3] % 60 ? m[3] % 60 + ' นาที' : ''].filter(Boolean).join(' ');
   if ((m = /^ราคา ([\d,.]+) ลด ([\d.]+)% เหลือ ([\d,.]+)$/.exec(f))) return 'เหลือ ' + m[3] + ' บาท\nลดไป ' + num(digits(m[1]) - digits(m[3])) + ' บาท'; return f;
 }
-root.Tools = { whole, say, solve, evaluate, facts, badMath, digits, num };
+root.Tools = { order, whole, say, solve, evaluate, facts, badMath, digits, num };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
