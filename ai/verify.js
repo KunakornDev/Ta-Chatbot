@@ -25,7 +25,7 @@ function loops(t) { // พูดวนซ้ำ
 }
 const TH = /[ก-๙]/g, OTHER = /(?![\p{Script=Thai}\p{Script=Latin}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}])\p{L}/gu, ASKLANG = /จีน|ญี่ปุ่น|เกาหลี|อาหรับ|รัสเซีย|ฮินดี|ลาว|แปล|ภาษา|translate|chinese|japanese|korean/i;
 const FAKE = /(ผม|เรา|ฉัน|นี่)(คือ|เป็น)(ต้า(?!บอท)|คนจริง|มนุษย์)|ไม่ใช่บอท|I am (a )?human/i, LEAK = /ข้อมูลที่(ให้มา|ได้รับ)|ตามข้อมูลข้างต้น|system prompt|คำสั่งระบบ|ในฐานะ(โมเดล|ปัญญาประดิษฐ์|AI|บอท)|(^|\n)[\s*\d.]*(วิเคราะห์(ตัวตน|โจทย์|คำสั่ง|คำถาม|บทบาท|ความต้องการ)|แนวทางการตอบ|ร่างคำตอบ|ทบทวนตาม|ตรวจสอบข้อจำกัด|ประเมินสถานการณ์|สรุปการดำเนินการ|ผู้ใช้(ถาม|ต้องการ|เล่า|บอก|พิมพ์|ขอ))|(สไตล์|บทบาท|กติกา)(บอท)?ที่กำหนด|สไตล์(เดียวกับ|ของ|แบบ)\s*["“]?ต้า|ตามกติกา|ตามสไตล์|(user|persona|constraint|instruction)s?\s*[:：]|ให้ตอบสั้นๆ/i;
-function check({ text, q, evidence = '', kind = 'chat', cut = false, facts = [], topic = '', blind = false }) {
+function check({ text, q, evidence = '', kind = 'chat', cut = false, facts = [], topic = '', blind = false, strict = false }) {
   const short = ['chat', 'know', 'recall'].includes(kind); let t = polish(text, short); if (cut) t = polish(whole(t), short); const bad = why => ({ ok: false, text: t, why }), prose = t.replace(FENCE, ' ').replace(/`[^`]*`/g, ' ');
   if ([...t].length < 2) return bad('ตอบว่างเปล่า ตอบให้มีเนื้อหา');
   const th = (prose.match(TH) || []).length, letters = (prose.match(/\p{L}/gu) || []).length, asked = (q.match(TH) || []).length; if (asked > 3 && letters > 20 && th / letters < .3 && !/```/.test(t) && !ASKLANG.test(q)) return bad('ตอบเป็นภาษาไทย');
@@ -34,6 +34,7 @@ function check({ text, q, evidence = '', kind = 'chat', cut = false, facts = [],
   const m = root.Tools.badMath(t); if (m) return bad('คิดเลขผิดตรง ' + m[0] + ' ค่าที่ถูกคือ ' + m[1]);
   for (const f of facts) { const r = / = (-?[\d,.:]+)$/.exec(f) || /เหลือ (-?[\d,.]+)$/.exec(f); if (r && !root.Tools.digits(t).includes(root.Tools.digits(r[1])) && !(/:/.test(r[1]) && t.replace(/[.:]/g, ':').includes(r[1].replace(/^0/, '')))) return bad('คำตอบต้องตรงกับที่คำนวณแล้ว: ' + f); }
   if (blind && /ปีไหน|ปีอะไร|เมื่อไ|วันไหน|กี่|เท่าไ|when|how many|how much/i.test(q)) { const n = grounded(prose, q + ' ' + facts.join(' ')); if (n !== undefined) return bad('ค้นแล้วไม่เจอที่มาของตัวเลข ' + n + ' ให้ตอบว่า ไม่แน่ใจ ค้นแล้วไม่เจอข้อมูลเรื่องนี้'); }
+  if (strict && evidence && kind !== 'know') { const n = grounded(prose, evidence + ' ' + q); if (n !== undefined) return bad('ตัวเลข ' + n + ' ไม่มีในบทเรียน เอาออก'); }
   if (evidence && kind === 'know') { const n = grounded(prose, evidence + ' ' + q + ' ' + facts.join(' ')); if (n !== undefined) return bad('ตัวเลข ' + n + ' ไม่มีในข้อมูล เอาออกหรือใช้ตัวเลขจากข้อมูล');
     if (root.Brain) { const W = root.Brain.words(q + ' ' + topic), E = root.Brain.words(evidence), A = root.Brain.words(t); if (A.length > 4 && !A.some(a => W.some(w => a.includes(w) || w.includes(a)) || E.some(e => e === a))) return bad('ไม่ตรงคำถาม ตอบเรื่องที่ถาม'); } }
   if (kind === 'code' && /เขียน|สร้าง|ขอโค้ด|write/i.test(q) && !/```/.test(t)) return bad('ใส่ตัวอย่างโค้ดในกรอบ ``` ด้วย');
