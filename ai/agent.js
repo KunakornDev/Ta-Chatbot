@@ -83,7 +83,7 @@ async function gather(q, r, kind) { // { exact } = ตอบได้เลย�
   const more = await root.Brain.about(q).catch(() => []); return { best: null, ev: more, src: more.map(m => ({ t: 'Wikipedia', u: m.u })) };
 }
 function used(text, ev, src) { // บอกที่มาเฉพาะเมื่อคำตอบใช้ข้อมูลนั้นจริง
-  const A = new Set(root.Brain.words(text).filter(w => [...w].length > 2)); return ev.some(e => { const E = root.Brain.words(e.x), n = E.filter(w => A.has(w)).length; return n >= Math.max(3, Math.min(6, A.size * .25)); }) ? src : [];
+  const A = new Set(root.Brain.words(text).filter(w => [...w].length > 2)); return ev.some(e => { const E = root.Brain.words(e.x), n = E.filter(w => A.has(w)).length; return n >= Math.max(2, Math.min(5, A.size * .3)); }) ? src : [];
 }
 /* ---------- 5. ทางเข้า ---------- */
 const FAIL = { limit: e => 'โมเดลฟรีคิวเต็มอยู่ อีกราว ' + (e.retry || 60) + ' วิ ลองใหม่นะ', network: () => 'ต่อโมเดล AI ไม่ได้ เน็ตอาจหลุดหรือโดนบล็อก', auth: () => 'คีย์ที่ใส่ไว้ใช้ไม่ได้ ลองเช็กในเมนูอีกที', timeout: () => 'โมเดลตอบช้าเกินไป ลองใหม่อีกที', server: () => 'โมเดล AI ขัดข้อง ลองใหม่อีกที', empty: () => 'โมเดลไม่ตอบอะไรกลับมา ลองถามใหม่อีกแบบ', rejected: () => 'ลองแต่งคำตอบแล้วแต่ตรวจไม่ผ่าน เลยไม่ส่งให้ ลองถามให้แคบลงหน่อย', none: () => 'เรื่องนี้ต้องใช้โมเดล AI แต่ตอนนี้ยังไม่ได้เปิด เข้าเมนู ตั้งค่า แล้วเลือกสมองก่อน' };
