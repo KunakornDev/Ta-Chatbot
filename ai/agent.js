@@ -88,6 +88,16 @@ async function gather(q, r, kind, prev) { // { exact } = ตอบได้เ�
 function used(text, ev, src, loose) { // บอกที่มาเฉพาะเมื่อคำตอบใช้ข้อมูลนั้นจริง
   const A = new Set(root.Brain.words(text).filter(w => [...w].length > 2)); return ev.some(e => { const E = root.Brain.words(e.x), n = E.filter(w => A.has(w)).length; return loose ? n >= Math.max(2, Math.min(5, A.size * .3)) : n >= Math.max(4, Math.min(8, A.size * .35)); }) ? src : [];
 }
+const GENERIC = /(บริษัท|ห้างหุ้นส่วน|โรงเรียน|มหาวิทยาลัย|วิทยาลัย|โรงพยาบาล|คลินิก|ร้านอาหาร|ร้าน|คาเฟ่|โรงแรม|วัด|หมู่บ้าน|ถนน|ซอย|สมาคม|มูลนิธิ|องค์กร|สโมสร|ทีม|วงดนตรี|วง|หนังสือ|นิยาย|เกม|แอป|เว็บ|หนัง|ซีรีส์|เพลง|ยี่ห้อ|แบรนด์|รุ่น)/;
+const ASKED = /(ก่อตั้ง|จัดตั้ง|เปิดตัว|ตั้งอยู่|อยู่|สร้าง|เกิด|ขาย|ทำ|มี|เป็น|คือ|ของ|ที่|ชื่อ)*\s*(โดย|เมื่อ|ใน)?\s*(ใคร|อะไร|ไร|เมื่อไ(หร่|ร)|(ปี|ที่|วัน|ประเทศ|จังหวัด)?ไหน|ปีอะไร|กี่.*|เท่าไ(หร่|ร).*|ยังไง|อย่างไร|ไง|ดีไหม|ไหม)?\s*(บ้าง|หน่อย|ครับ|คับ|ค่ะ|คะ|อะ|นะ|\?)*$/;
+function stranger(q, best) { // ถามถึงชื่อเฉพาะที่ค้นไม่เจอ ได้มาแค่ความหมายของคำกว้างๆ เช่น "บริษัท" คืนชื่อนั้น
+  const m = GENERIC.exec(q); if (!m || m.index > 14) return ''; const name = q.slice(m.index + m[0].length).replace(ASKED, '').replace(/^(ที่)?ชื่อ/, '').trim(), x = name.replace(/\s+/g, ''); if (x.length < 5 || root.Research.find(name).some(f => f.w.length > x.length * .5)) return '';
+  const t = ((best && best.text) || '').replace(/\s+/g, '') + ((best && best.src) || []).map(s => { try { return decodeURIComponent(s.u || ''); } catch (e) { return ''; } }).join(''); let hit = 0, n = 0; for (let i = 0; i + 3 <= x.length; i++) { n++; if (t.includes(x.slice(i, i + 3))) hit++; } return hit / n < .34 ? m[0] + name : '';
+}
+const DIRECT = { who: /โดย|ผู้(สร้าง|ก่อตั้ง|คิดค้น|แต่ง|เขียน|ประดิษฐ์|กำกับ)|กษัตริย์|ฟาโรห์|จักรพรรดิ|เกิด|เป็น(นัก|คน|ผู้|บุคคล)|คือ/, when: /\d|สมัย|ยุค|ศตวรรษ/, where: /ตั้งอยู่|อยู่(ที่|ใน|ทาง)|ประเทศ|จังหวัด|เมือง|พบ/, amount: /\d/, why: /เพราะ|เกิดจาก|สาเหตุ|ทำให้|เพื่อ/ };
+function plainly(q, b) { // ถอยมาใช้ที่ค้นมา แต่ไม่ได้ตอบตรงคำถาม ก็บอกตรงๆ
+  const d = DIRECT[root.Brain.kindOf(q)]; return !b.sure && !b.miss && d && !d.test(b.text) && !/ไม่ได้บอก|รึเปล่า/.test(b.text) ? { ...b, text: 'ไม่เจอคำตอบตรงๆ ที่ค้นมาบอกแค่ว่า\n' + b.text } : b;
+}
 /* ---------- 5. ทางเข้า ---------- */
 const FAIL = { limit: e => 'โมเดลฟรีคิวเต็มอยู่ อีกราว ' + (e.retry || 60) + ' วิ ลองใหม่นะ', network: () => 'ต่อโมเดล AI ไม่ได้ เน็ตอาจหลุดหรือโดนบล็อก', auth: () => 'คีย์ที่ใส่ไว้ใช้ไม่ได้ ลองเช็กในเมนูอีกที', timeout: () => 'โมเดลตอบช้าเกินไป ลองใหม่อีกที', server: () => 'โมเดล AI ขัดข้อง ลองใหม่อีกที', empty: () => 'โมเดลไม่ตอบอะไรกลับมา ลองถามใหม่อีกแบบ', rejected: () => 'ลองแต่งคำตอบแล้วแต่ตรวจไม่ผ่าน เลยไม่ส่งให้ ลองถามให้แคบลงหน่อย', none: () => 'เรื่องนี้ต้องใช้โมเดล AI แต่ตอนนี้ยังไม่ได้เปิด เข้าเมนู ตั้งค่า แล้วเลือกสมองก่อน' };
 async function reply(q, { r, msgs, memory, prev = '', providers = [], status = () => {}, signal, bubbles = () => r.bubbles, more, log }) {
@@ -98,14 +108,15 @@ async function reply(q, { r, msgs, memory, prev = '', providers = [], status = (
   let g = { ev: [], best: null }; if (['know', 'explain', 'compare', 'reason', 'advice'].includes(kind) && !(kind === 'reason' && facts.length)) { status('กำลังหาข้อมูล'); g = await gather(q, r, kind, prev).catch(() => g); if (signal && signal.aborted) return { stopped: true }; }
   const done = facts.filter(f => !/^ตอนนี้/.test(f)), eq = root.Tools.solve(q), told = done.length ? eq ? eq.line + (eq.steps ? '\n' + eq.steps : '') : done.join('\n') : '';
   if (kind === 'reason' && told && (eq || !open) && !/อธิบาย|ทำไม|เพราะ|วิธี/.test(q)) return { text: told, kind }; // คำนวณได้ตรงๆ ไม่ต้องรอโมเดล
+  const who = kind === 'know' && !g.exact && !g.site && !g.gone && !(g.best && g.best.sure) ? stranger(q, g.best) : ''; if (who) return { text: 'ไม่รู้จัก' + who + 'อะ ค้นแล้วไม่เจอ', src: [], miss: true, kind: 'know', go: { t: 'ลองค้นต่อใน Google', u: 'https://www.google.com/search?q=' + encodeURIComponent(who) } };
   if (g.exact || (kind === 'know' && g.best && g.best.sure && !open)) return { ...g.best, kind: 'know' }; // มีคำตอบที่ตรวจไว้แล้ว ไม่เปลืองโควตา
   const must = kind !== 'know' || !g.best || g.best.miss || (g.gone && true), a = providers.length ? await compose(q, kind, { ...base, evidence: g.ev }, { ...opt, patient: must ? 65 : ['what', 'sum', ''].includes(root.Brain.kindOf(q)) ? 18 : 50 }) : { err: new root.AI.AIError('none') };
   if (a.text && !(a.unsure && g.best && !g.best.miss)) { const src = a.general ? [] : used(a.text, g.ev, g.best && !g.best.miss && g.best.src && g.best.src.length ? g.best.src : g.src || [], kind === 'know'); return { text: a.text, src, kind, by: a.by, site: g.site, own: ['know', 'explain', 'compare'].includes(kind) && !src.length && !a.unsure }; }
   if (a.err && a.err.kind === 'aborted') return { stopped: true };
-  if (g.best && g.best.text && !(g.best.miss && a.err && a.err.kind !== 'none')) return { ...g.best, kind: 'know', fell: a.err && a.err.kind }; // ถอยไปใช้ที่ค้นมา
+  if (g.best && g.best.text && !(g.best.miss && a.err && a.err.kind !== 'none')) return { ...plainly(q, g.best), kind: 'know', fell: a.err && a.err.kind }; // ถอยไปใช้ที่ค้นมา
   if (g.ev.length && kind !== 'reason') { const e = g.ev[0], first = root.Research.chunks(e.x.split('\n')[0].replace(/^\[[^\]]*\] /, ''), e.t).slice(0, 2).join('\n'); if (first && !msgs.some(m => m.w !== 'me' && m.t && m.t.includes(first.slice(0, 40)))) return { text: first, src: g.src || [], kind: 'know', fell: a.err && a.err.kind }; }
   if (g.gone && a.err && a.err.kind === 'none') return { text: 'ออกเน็ตไม่ได้อะ หน้านี้โดนบล็อกหรือเน็ตหลุด', kind, error: true };
   if (told) return { text: told, kind }; const e = a.err || { kind: 'none' }; return { text: (FAIL[e.kind] || FAIL.server)(e), kind, error: true, retry: true };
 }
-root.Agent = { reply, kindOf, build, history, TASKS };
+root.Agent = { stranger, reply, kindOf, build, history, TASKS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
