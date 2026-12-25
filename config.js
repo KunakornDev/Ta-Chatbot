@@ -11,7 +11,8 @@ window.CHAT_CONFIG = {
   ],
   // โมเดลที่โหลดมารันในเครื่องคนแชทเอง (ไฟล์ GGUF ใส่ตัวที่เทรนเองได้)
   local: [
-    { id: 'gemma-4-e2b', name: 'Gemma 4 E2B', url: '', mb: 0, ctx: 4096 },
+    { id: 'gemma-4-e2b', name: 'Gemma 4 E2B', url: 'https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf', mb: 2841, ctx: 4096, note: '(แรม 8 GB ขึ้นไป)' },
+    { id: 'gemma-4-e4b', name: 'Gemma 4 E4B ฉลาดกว่า', url: 'https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf', mb: 4836, ctx: 4096, note: '(คอมที่มีการ์ดจอ แรม 16 GB)' },
   ],
   // ผู้ให้บริการที่ใช้คีย์ของตัวเอง คีย์เก็บในเครื่องนั้นเท่านั้น
   presets: [
