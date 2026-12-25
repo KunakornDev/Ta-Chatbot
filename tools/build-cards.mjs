@@ -86,7 +86,7 @@ function todo() { // คำถามยอดฮิตกับเรื่อ�
 async function write(shard, of, minutes, limit = 1e9) {
   const all = todo();
   const mine = all.filter((_, i) => i % of === shard).slice(0, limit), end = Date.now() + minutes * 6e4, out = []; let k = 0, bad = 0; mkdirSync(at('out/'), { recursive: true }); console.log('เหลือ', all.length, 'เครื่องนี้', mine.length);
-  const work = async () => { while (k < mine.length && Date.now() < end && bad < 6) { const f = mine[k++]; try { const r = await f(); out.push(r); if (!r.skip) console.log(r.faq || r.t, '->', r.a); else console.log('ข้าม', r.faq || r.t); bad = 0; } catch (e) { bad++; console.log('พลาด', String(e).slice(0, 160)); } writeFileSync(at('out/cards-' + shard + '.json'), JSON.stringify(out)); } };
+  const work = async () => { while (k < mine.length && Date.now() < end && bad < 12) { const f = mine[k++]; try { const r = await f(); out.push(r); if (!r.skip) console.log(r.faq || r.t, '->', r.a); else console.log('ข้าม', r.faq || r.t); bad = 0; } catch (e) { bad++; console.log('พลาด', String(e).slice(0, 160)); await new Promise(ok => setTimeout(ok, 45e3)); } writeFileSync(at('out/cards-' + shard + '.json'), JSON.stringify(out)); } };
   await Promise.all([work(), work()]); console.log('เสร็จ', out.filter(r => !r.skip).length, 'ข้าม', out.filter(r => r.skip).length);
 }
 function merge(dir) {

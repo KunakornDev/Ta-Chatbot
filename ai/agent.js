@@ -53,7 +53,7 @@ function history(msgs, budget) { // ข้อความล่าสุดเ�
 }
 function build(q, kind, { msgs, evidence, facts, memory, small, now = new Date() }) {
   const h = history(msgs, small ? 900 : 5000), know = [memory.name ? 'เพื่อนชื่อ ' + memory.name : '', ...memory.facts.slice(small ? -8 : -30)].filter(Boolean);
-  const sys = BASE + '\n\nงานรอบนี้: ' + HOW[kind] + '\nวันนี้ ' + now.toLocaleDateString('th-TH', { dateStyle: 'full' }) + (know.length ? '\nเรื่องที่เพื่อนให้จำไว้ (ใช้เมื่อเกี่ยว): ' + know.join(' / ') : '') + (h.old.length ? '\nก่อนหน้านี้เพื่อนเคยถาม: ' + h.old.join(' / ') : '');
+  const sys = BASE + '\n\nงานรอบนี้: ' + HOW[kind] + (/วัน|ปี|เดือน|ตอนนี้|ล่าสุด|อายุ|สัปดาห์|อาทิตย์|เสาร์|ศุกร์|จันทร์|today|date|year|now/i.test(q) ? '\nวันนี้ ' + now.toLocaleDateString('th-TH', { dateStyle: 'full' }) : '') + (know.length ? '\nเรื่องที่เพื่อนให้จำไว้ (ใช้เมื่อเกี่ยว): ' + know.join(' / ') : '') + (h.old.length ? '\nก่อนหน้านี้เพื่อนเคยถาม: ' + h.old.join(' / ') : '');
   const ev = evidence.length ? 'ข้อมูลอ้างอิง\n' + evidence.map(e => '[' + e.t + ']\n' + e.x).join('\n\n').slice(0, small ? 1500 : 4200) + '\n\n' : '', f = facts.length ? 'คำนวณไว้แล้ว ใช้ค่านี้: ' + facts.join(' / ') + '\n\n' : kind === 'know' && !evidence.length ? 'ค้นแล้วไม่เจอข้อมูลเรื่องนี้ ถ้าเป็นชื่อที่ไม่รู้จักจริงๆ ให้ตอบว่า ไม่แน่ใจ ค้นแล้วไม่เจอ ห้ามเดาปี ตัวเลข หรือชื่อ\n\n' : '';
   const M = h.M; if (M.length && M[M.length - 1].role === 'user') M.push({ role: 'assistant', content: 'อืม' }); return [{ role: 'system', content: sys }, ...M, { role: 'user', content: ev + f + (ev || f ? 'ข้อความจากเพื่อน: ' : '') + q }];
 }
