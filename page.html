@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><pre id=o></pre><script type=module>
+import { Wllama, LoggerWithoutDebug } from './vendor/wllama/index.min.js';
+const say = s => { document.getElementById('o').textContent += s + '\n'; console.log(s); };
+window.go = async (url, opt) => { const t0 = Date.now(); say('isolated ' + crossOriginIsolated + ' gpu ' + !!navigator.gpu + ' cores ' + navigator.hardwareConcurrency);
+  const w = new Wllama({ default: new URL('./vendor/wllama/wllama.wasm', location.href).href }, { logger: LoggerWithoutDebug });
+  let last = 0; await w.loadModelFromUrl(url, { n_ctx: 4096, ...opt, progressCallback: ({ loaded, total }) => { const p = Math.floor(loaded / total * 10); if (p !== last) { last = p; } } }); say('loaded ' + ((Date.now() - t0) / 1000).toFixed(1) + 's');
+  for (const q of ['ใครสร้างพีระมิด', 'รถไฟออก 9:40 ใช้เวลา 2 ชั่วโมง 35 นาที ถึงกี่โมง', 'print("a"+1) ใน python error เพราะอะไร', 'ขอไอเดียธุรกิจเล็กๆ 3 อย่าง']) { const t = Date.now(); let n = 0, first = 0, x = ''; const s = await w.createChatCompletion({ messages: [{ role: 'system', content: 'คุณคือ Chatbot คุยแชทกับเพื่อนเป็นภาษาไทย สั้น ตรง เป็นกันเอง ไม่ใช้ ครับ ค่ะ' }, { role: 'user', content: q }], max_tokens: 220, temperature: .4, stream: true, chat_template_kwargs: { enable_thinking: false } }); for await (const c of s) { const d = c.choices[0]?.delta?.content || ''; if (d) { if (!first) first = Date.now(); n++; x += d; } } say('Q ' + q + '\nA ' + x + '\n   first ' + ((first - t) / 1000).toFixed(1) + 's, ' + (n / ((Date.now() - first) / 1000)).toFixed(1) + ' tok/s'); }
+  say('DONE'); };
+</script>

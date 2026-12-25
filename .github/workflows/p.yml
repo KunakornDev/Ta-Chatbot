@@ -1,0 +1,44 @@
+name: probe3
+on: { push: { branches: [probe3] } }
+permissions: { contents: write }
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir out; for r in unsloth/gemma-4-E2B-it-GGUF unsloth/gemma-4-E2B-it-qat-mobile-GGUF unsloth/gemma-4-E4B-it-GGUF google/gemma-4-E2B-it-qat-q4_0-gguf ggml-org/gemma-4-E2B-it-GGUF unsloth/gemma-3-1b-it-GGUF unsloth/Qwen3.5-2B-GGUF unsloth/gemma-3-1b-it-qat-GGUF; do echo "== $r"; curl -s "https://huggingface.co/api/models/$r/tree/main?recursive=1" | jq -r '.[]? | select(.path|endswith(".gguf")) | "\(.size/1e6|floor) MB \(.path)"' | sort -n; done > out/list.txt; cat out/list.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: o-list, path: out }
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: e2b-mobile, repo: unsloth/gemma-4-E2B-it-qat-mobile-GGUF, iso: iso }
+          - { n: e2b-mobile, repo: unsloth/gemma-4-E2B-it-qat-mobile-GGUF, iso: plain }
+          - { n: e2b, repo: unsloth/gemma-4-E2B-it-GGUF, iso: iso }
+          - { n: g1b, repo: unsloth/gemma-3-1b-it-GGUF, iso: iso }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          mkdir -p out; F=$(curl -s "https://huggingface.co/api/models/${{ matrix.repo }}/tree/main?recursive=1" | jq -r '[.[] | select((.path|endswith(".gguf")) and (.path|test("mmproj|MTP|mtp|draft|BF16|F16|f16|F32")|not))] | (map(select(.path|test("Q4_K_M|mobile"))) + .) | .[0].path'); echo "file $F" > out/f-${{ matrix.n }}-${{ matrix.iso }}.txt
+          curl -sfL --retry 4 "https://huggingface.co/${{ matrix.repo }}/resolve/main/$F" -o /tmp/m.gguf; ls -la /tmp/m.gguf >> out/f-${{ matrix.n }}-${{ matrix.iso }}.txt
+          npm i playwright@1 >/dev/null 2>&1; npx playwright install --with-deps chromium >/dev/null 2>&1; node run.mjs ${{ matrix.n }} ${{ matrix.iso }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'o-${{ matrix.n }}-${{ matrix.iso }}', path: out }
+  save:
+    needs: [web, list]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: got, merge-multiple: true }
+      - run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q -b probe3-out && git add got && git commit -qm out && git push -qf origin probe3-out
