@@ -64,3 +64,7 @@ test('ตัดคำเกริ่นกับคำชวนคุยต่�
 test('ชื่อที่ไม่มีจริง ตอบว่าไม่รู้จัก ไม่ยกความหมายของคำกว้างๆ มา', async () => {
   const g = page({ net: async () => json({ query: { pages: [] }, search: [] }) }), ask = await room(g, { brain: 'off' }), a = await ask('บริษัทซอร์โบทิกซ์ควันตาลูมินาก่อตั้งปีไหน'); assert.match(a.text, /^ไม่รู้จักบริษัทซอร์โบทิกซ์/); assert.ok(a.go); assert.equal(g.Agent.stranger('บริษัทกูเกิลก่อตั้งโดยใคร', { text: '' }), ''); assert.equal(g.Agent.stranger('บริษัทคืออะไร', { text: '' }), '');
 });
+test('ประโยคแรกต้องตรงกับที่คำนวณ และใช้เรื่องที่ให้จำไว้เมื่อขอคำแนะนำ', async () => {
+  const g = page(), V = g.Verify; assert.equal(V.check({ text: 'เหลือ 5 ผล\nเหลือ 15 ผล\n12 - 5 + 8 = 15', q: 'เหลือกี่ผล', kind: 'reason' }).ok, false); assert.equal(V.check({ text: 'เหลือ 15 ผล\n12 - 5 + 8 = 15', q: 'เหลือกี่ผล', kind: 'reason' }).ok, true);
+  const M = g.Agent.build('จากที่รู้เรื่องเรา แนะนำวิธีอ่านหนังสือหน่อย', 'advice', { msgs: [], evidence: [], facts: [], memory: { name: '', facts: ['เรียนหมออยู่'] } }); assert.match(M.at(-1).content, /ต้องเอามาใช้ในคำตอบ: เรียนหมออยู่/);
+});

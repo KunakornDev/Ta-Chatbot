@@ -39,7 +39,7 @@ const HOW = {
   explain: 'อธิบายให้คนไม่มีพื้นฐานเข้าใจ เริ่มจากใจความเดียวก่อน แล้วยกตัวอย่างใกล้ตัว 3 ถึง 7 ประโยค',
   compare: 'บอกความต่างที่สำคัญที่สุดในประโยคแรก แล้วเทียบทีละข้อเป็นรายการสั้นๆ ไม่เกิน 4 ข้อ ถ้าให้เลือก บอกว่าแบบไหนเหมาะกับใคร',
   reason: 'คิดทีละขั้นไว้ในแท็ก <คิด> ... </คิด> ก่อน แล้วหลังแท็กเขียนคำตอบสุดท้ายในประโยคแรก ตามด้วยเหตุผลหรือวิธีคิดสั้นๆ ถ้ามีเลขให้แสดงสมการที่ใช้จริง',
-  code: 'บอกสาเหตุหรือแนวคิดก่อน 1 ถึง 2 ประโยค แล้วให้โค้ดที่ใช้ได้จริงในกรอบ ``` พร้อมชื่อภาษา แล้วบอกสั้นๆ ว่าตรงไหนสำคัญ ตรวจว่าโค้ดที่ให้ต่างจากโค้ดที่ผิดจริงๆ',
+  code: 'บอกสาเหตุหรือแนวคิดก่อน 1 ถึง 2 ประโยค แล้วให้โค้ดที่ใช้ได้จริงในกรอบ ``` พร้อมชื่อภาษา แล้วบอกสั้นๆ ว่าตรงไหนสำคัญ ถ้าแก้โค้ดที่ผิด โค้ดใหม่ต้องต่างจากของเดิม',
   write: 'แต่งใหม่ให้ตรงโจทย์ ไม่ซ้ำซาก ถ้าขอหลายอย่างให้เป็นรายการ แต่ละข้อมีเหตุผลหรือรายละเอียดที่เอาไปใช้ได้จริง ความยาวตามที่ขอ',
   transform: 'ทำตามที่สั่งกับข้อความที่ให้มาเท่านั้น ห้ามเพิ่มข้อมูลที่ไม่มีในข้อความ ส่งเฉพาะผลลัพธ์',
   advice: 'ให้คำแนะนำที่ทำได้จริง เรียงตามลำดับที่ควรทำ ไม่เกิน 4 ข้อ ใช้สิ่งที่เขาเคยบอกในแชทนี้ บอกเหตุผลสั้นๆ',
@@ -54,8 +54,9 @@ function history(msgs, budget) { // ข้อความล่าสุดเ�
 function build(q, kind, { msgs, evidence, facts, memory, small, now = new Date() }) {
   const h = history(msgs, small ? 900 : 5000), know = [memory.name ? 'เพื่อนชื่อ ' + memory.name : '', ...memory.facts.slice(small ? -8 : -30)].filter(Boolean);
   const sys = BASE + '\n\nงานรอบนี้: ' + HOW[kind] + (/วัน|ปี|เดือน|ตอนนี้|ล่าสุด|อายุ|สัปดาห์|อาทิตย์|เสาร์|ศุกร์|จันทร์|today|date|year|now/i.test(q) ? '\nวันนี้ ' + now.toLocaleDateString('th-TH', { dateStyle: 'full' }) : '') + (know.length ? '\nเรื่องที่เพื่อนให้จำไว้ (ใช้เมื่อเกี่ยว): ' + know.join(' / ') : '') + (h.old.length ? '\nก่อนหน้านี้เพื่อนเคยถาม: ' + h.old.join(' / ') : '');
-  const ev = evidence.length ? 'ข้อมูลอ้างอิง\n' + evidence.map(e => '[' + e.t + ']\n' + e.x).join('\n\n').slice(0, small ? 1500 : 4200) + '\n\n' : '', f = facts.length ? 'คำนวณไว้แล้ว ใช้ค่านี้: ' + facts.join(' / ') + '\n\n' : kind === 'know' && !evidence.length ? 'ค้นแล้วไม่เจอข้อมูลเรื่องนี้ ถ้าเป็นชื่อที่ไม่รู้จักจริงๆ ให้ตอบว่า ไม่แน่ใจ ค้นแล้วไม่เจอ ห้ามเดาปี ตัวเลข หรือชื่อ\n\n' : '';
-  const M = h.M; if (M.length && M[M.length - 1].role === 'user') M.push({ role: 'assistant', content: 'อืม' }); return [{ role: 'system', content: sys }, ...M, { role: 'user', content: ev + f + (ev || f ? 'ข้อความจากเพื่อน: ' : '') + q }];
+  const ev = evidence.length ? 'ข้อมูลอ้างอิง\n' + evidence.map(e => '[' + e.t + ']\n' + e.x).join('\n\n').slice(0, small ? 1500 : 4200) + '\n\n' : '', f = facts.length ? 'ผลคำนวณที่ถูกต้อง: ' + facts.join(' / ') + '\n\n' : kind === 'know' && !evidence.length ? 'ค้นแล้วไม่เจอข้อมูลเรื่องนี้ ถ้าเป็นชื่อที่ไม่รู้จักจริงๆ ให้ตอบว่า ไม่แน่ใจ ค้นแล้วไม่เจอ ห้ามเดาปี ตัวเลข หรือชื่อ\n\n' : '';
+  const mine = memory.facts.length && (kind === 'advice' || /(เรื่อง|เกี่ยวกับ|เหมาะกับ|ของ|รู้จัก)\s*(เรา|ผม|ฉัน|หนู|กู)|จากที่รู้/.test(q)) ? 'เรื่องของคนถาม ต้องเอามาใช้ในคำตอบ: ' + memory.facts.slice(-12).join(' / ') + '\n\n' : '';
+  const M = h.M; if (M.length && M[M.length - 1].role === 'user') M.push({ role: 'assistant', content: 'อืม' }); return [{ role: 'system', content: sys }, ...M, { role: 'user', content: ev + f + mine + (ev || f || mine ? 'ข้อความจากเพื่อน: ' : '') + q }];
 }
 /* ---------- 3. ให้โมเดลเรียงคำตอบ แล้วตรวจ ---------- */
 const wait = (ms, signal) => new Promise((ok, no) => { const t = setTimeout(ok, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); no(new root.AI.AIError('aborted')); }, { once: true }); });
@@ -66,7 +67,7 @@ async function compose(q, kind, ctx, { patient, status, signal, providers }) { /
     const M = build(q, kind, { ...ctx, small: !!p.small }), tries = p.limited ? 1 : 2; let draft = null;
     for (let k = 0; k < tries; k++) {
       status(p.ready && !p.ready() ? 'กำลังเปิดโมเดลในเครื่อง' : 'กำลังเรียงคำตอบ'); let r; try { r = await p.chat(M, { max: MAX[kind], temp: (TEMP[kind] || .5) + k * .15, signal, onToken: n => { if (n % 4 === 0) status('กำลังเรียงคำ ' + n + ' คำ'); } }); } catch (e) { err = e; if (e.kind === 'aborted') return { err: e }; break; }
-      status('กำลังตรวจคำตอบ'); let t = r.text; const general = /\[?\s*ทั่วไป\s*\]?\s*$/.test(t) || (kind !== 'chat' && !ctx.evidence.length); t = t.replace(/\[?\s*ทั่วไป\s*\]?\s*$/, '').trim();
+      status('กำลังตรวจคำตอบ'); let t = r.text; for (const e of ctx.evidence) t = t.split('[' + e.t + ']').join('').trim(); const general = /\[?\s*ทั่วไป\s*\]?\s*$/.test(t) || (kind !== 'chat' && !ctx.evidence.length); t = t.replace(/\[?\s*ทั่วไป\s*\]?\s*$/, '').trim();
       const v = root.Verify.check({ text: t, q, evidence: general ? '' : ctx.evidence.map(e => e.x).join('\n'), kind, cut: r.cut, facts: ctx.facts, topic: ctx.evidence.map(e => e.t).join(' '), blind: kind === 'know' && (general || !ctx.evidence.length), strict: ctx.site }); if (v.ok && kind === 'know' && /^(ไม่แน่ใจ|ไม่รู้)(อะ|นะ)?$/.test(v.text)) v.text = 'ไม่แน่ใจอะ ค้นแล้วไม่เจอเรื่องนี้'; if (v.ok) return { text: v.text, model: r.model, by: p.name, general, unsure: /^(ไม่แน่ใจ|ไม่รู้)/.test(v.text) };
       draft = v; ctx.log && ctx.log({ kind, why: v.why, text: v.text }); err = new root.AI.AIError('rejected', v.why); M.push({ role: 'assistant', content: r.text.slice(0, 1200) }, { role: 'user', content: 'ยังส่งไม่ได้: ' + v.why + ' เขียนคำตอบใหม่ทั้งข้อความ' });
     }
@@ -82,7 +83,7 @@ async function gather(q, r, kind, prev) { // { exact } = ตอบได้เ�
     let b = await root.Brain.answer(q, r.id).catch(() => null), gone = null; if (!b) { try { b = old(await root.Research.answer(q, r.id)); root.Brain.note(q); } catch (e) { gone = e; } }
     if (r.id === 'royal') return { best: b, ev: [], exact: true }; const more = await root.Brain.about(q).catch(() => []); if (b && !b.miss && b.text) ev.push({ t: (b.src[0] || {}).t || 'ที่ค้นมา', x: b.text }); for (const m of more) ev.push(m); return { best: b, ev, gone, src: more.map(m => ({ t: 'Wikipedia', u: m.u })) };
   }
-  if (kind === 'reason' && PUZZLE.test(q)) return { best: null, ev: [] }; const stay = !!prev && ELAB.test(q), best = stay ? await root.Brain.more(q).catch(() => null) : null;
+  if (kind === 'reason' && PUZZLE.test(q)) return { best: null, ev: [] }; if (kind === 'advice' && /จากที่รู้|เรื่อง(เรา|ผม|ฉัน)/.test(q)) return { best: null, ev: [] }; const stay = !!prev && ELAB.test(q), best = stay ? await root.Brain.more(q).catch(() => null) : null;
   const more = await root.Brain.about(q, 1600, stay).catch(() => []); return { best: best && !best.miss ? best : null, ev: more, src: more.map(m => ({ t: 'Wikipedia', u: m.u })) };
 }
 function used(text, ev, src, loose) { // บอกที่มาเฉพาะเมื่อคำตอบใช้ข้อมูลนั้นจริง
@@ -111,7 +112,7 @@ async function reply(q, { r, msgs, memory, prev = '', providers = [], status = (
   const who = kind === 'know' && !g.exact && !g.site && !g.gone && !(g.best && g.best.sure) ? stranger(q, g.best) : ''; if (who) return { text: 'ไม่รู้จัก' + who + 'อะ ค้นแล้วไม่เจอ', src: [], miss: true, kind: 'know', go: { t: 'ลองค้นต่อใน Google', u: 'https://www.google.com/search?q=' + encodeURIComponent(who) } };
   if (g.exact || (kind === 'know' && g.best && g.best.sure && !open)) return { ...g.best, kind: 'know' }; // มีคำตอบที่ตรวจไว้แล้ว ไม่เปลืองโควตา
   const must = kind !== 'know' || !g.best || g.best.miss || (g.gone && true), a = providers.length ? await compose(q, kind, { ...base, evidence: g.ev, site: g.site }, { ...opt, patient: must ? 65 : ['what', 'sum', ''].includes(root.Brain.kindOf(q)) ? 18 : 50 }) : { err: new root.AI.AIError('none') };
-  if (a.text && !(a.unsure && g.best && !g.best.miss)) { const src = g.site ? g.best.src : /^(advice|write|code|transform|recall)$/.test(kind) ? [] : used(a.text, g.ev, g.best && !g.best.miss && g.best.src && g.best.src.length ? g.best.src : g.src || [], kind === 'know' && !a.general); return { text: a.text, src, kind, by: a.by, site: g.site, own: (['know', 'explain', 'compare', 'advice'].includes(kind) || (kind === 'reason' && g.ev.length > 0)) && !src.length && !a.unsure }; }
+  if (a.text && !(a.unsure && g.best && !g.best.miss)) { const src = a.unsure ? [] : g.site ? g.best.src : /^(advice|write|code|transform|recall)$/.test(kind) ? [] : used(a.text, g.ev, g.best && !g.best.miss && g.best.src && g.best.src.length ? g.best.src : g.src || [], kind === 'know' && !a.general); return { text: a.text, src, kind, by: a.by, site: g.site, own: (['know', 'explain', 'compare', 'advice'].includes(kind) || (kind === 'reason' && g.ev.length > 0)) && !src.length && !a.unsure }; }
   if (a.err && a.err.kind === 'aborted') return { stopped: true };
   if (g.best && g.best.text && !(g.best.miss && a.err && a.err.kind !== 'none')) return { ...plainly(q, g.best), kind: 'know', fell: a.err && a.err.kind }; // ถอยไปใช้ที่ค้นมา
   if (g.ev.length && kind !== 'reason') { const e = g.ev[0], first = root.Research.chunks(e.x.split('\n')[0].replace(/^\[[^\]]*\] /, ''), e.t).slice(0, 2).join('\n'); if (first && !msgs.some(m => m.w !== 'me' && m.t && m.t.includes(first.slice(0, 40)))) return { ...plainly(q, { text: first }), src: g.src || [], kind: 'know', fell: a.err && a.err.kind }; }
