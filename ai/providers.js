@@ -48,11 +48,13 @@ function local(m) {
   };
 }
 
+async function cached(m) { try { const { ModelManager } = await import(base() + 'vendor/wllama/index.min.js'), L = await new ModelManager().getModels(); return L.some(x => x.url === m.url && x.size > 0); } catch (e) { return false; } } // เคยโหลดไว้แล้วหรือยัง
 /* เลือกสมองตามที่ตั้งไว้ เรียงจากตัวที่ควรลองก่อน */
 function list(set, cfg) {
   const out = [], own = set.own && set.own.url ? openai({ id: 'own', name: (cfg.presets.find(p => p.id === set.own.preset) || {}).name || 'ของตัวเอง', url: set.own.url, model: set.own.model, key: set.own.key }) : null, m = cfg.local.find(l => l.url && l.id === set.localId) || cfg.local.find(l => l.url), here = m ? local(m) : null, srv = cfg.proxy ? openai({ id: 'proxy', name: 'เซิร์ฟเวอร์ของต้า', url: cfg.proxy.replace(/\/$/, '') + '/v1/chat/completions' }) : null, free = cfg.free.map(openai);
-  if (set.brain === 'off') return []; if (set.brain === 'own') return own ? [own] : []; if (set.brain === 'local') return here ? [here] : []; // เลือกเองแล้ว ไม่แอบส่งแชทไปที่อื่น
+  if (set.brain === 'off') return []; if (set.brain === 'own') return own ? [own] : []; if (set.brain === 'local') return here && (here.ready() || loading) ? [here] : []; // ยังไม่กดโหลด = ไม่แอบโหลดไฟล์ใหญ่ให้
+  // เลือกเองแล้ว ไม่แอบส่งแชทไปที่อื่น
   if (srv) out.push(srv); out.push(...free); return out;
 }
-root.AI = { AIError, openai, local, list, next };
+root.AI = { AIError, openai, local, list, next, cached };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
