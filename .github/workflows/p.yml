@@ -1,0 +1,45 @@
+name: probe2
+on: { push: { branches: [probe2] } }
+permissions: { contents: write }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: hf, repo: '', q: '' }
+          - { n: q35-08, repo: 'unsloth/Qwen3.5-0.8B-GGUF', q: 'Q4_K_M' }
+          - { n: q35-2, repo: 'unsloth/Qwen3.5-2B-GGUF', q: 'Q4_K_M' }
+          - { n: g3-1b, repo: 'unsloth/gemma-3-1b-it-GGUF', q: 'Q4_K_M' }
+          - { n: g3-270m, repo: 'unsloth/gemma-3-270m-it-GGUF', q: 'Q8_0' }
+          - { n: g4-e2b, repo: 'unsloth/gemma-4-E2B-it-GGUF', q: 'Q4_K_M' }
+          - { n: g4-e2b-mobile, repo: 'unsloth/gemma-4-E2B-it-qat-mobile-GGUF', q: '' }
+          - { n: sea-e2b, repo: 'aisingapore/Gemma-SEA-LION-v5-E2B-GGUF', q: 'Q4_K_M' }
+          - { n: lfm, repo: 'LiquidAI/LFM2.5-1.2B-Instruct-GGUF', q: 'Q4_K_M' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          mkdir -p out; if [ ${{ matrix.n }} = hf ]; then node p.mjs hf; exit 0; fi
+          F=$(curl -s "https://huggingface.co/api/models/${{ matrix.repo }}" | grep -o '"rfilename":"[^"]*${{ matrix.q }}[^"]*\.gguf"' | grep -v mmproj | head -1 | cut -d'"' -f4); echo "file $F" > out/log-${{ matrix.n }}.txt; [ -n "$F" ] || exit 0
+          curl -sfL --retry 4 "https://huggingface.co/${{ matrix.repo }}/resolve/main/$F" -o /tmp/m.gguf; ls -la /tmp/m.gguf >> out/log-${{ matrix.n }}.txt
+          docker run -d --name srv -p 8080:8080 -v /tmp:/m ghcr.io/ggml-org/llama.cpp:server -m /m/m.gguf -c 4096 -np 1 -t 4 --host 0.0.0.0 --port 8080 --jinja --reasoning-budget 0
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8080/health > /dev/null && break; sleep 2; done
+          node p.mjs ${{ matrix.n }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'o-${{ matrix.n }}', path: out }
+  save:
+    needs: t
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: got, merge-multiple: true }
+      - run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q -b probe2-out && git add got && git commit -qm out && git push -qf origin probe2-out
