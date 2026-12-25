@@ -30,5 +30,12 @@ function facts(q, now = new Date()) { // ข้อเท็จจริงที
 function badMath(text) { // หาสมการในคำตอบที่คิดผิด คืน [ที่ผิด, ค่าที่ถูก]
   const s = digits(text).replace(/\*\*/g, ''); for (const m of s.matchAll(/((?:\(?\s*\d+(?:\.\d+)?\s*%?\s*\)?\s*[+\-*/×÷xX]\s*)+\(?\d+(?:\.\d+)?\s*%?\)?)\s*=\s*(-?\d+(?:\.\d+)?)/g)) { const v = evaluate(m[1]); if (v != null && Math.abs(v - m[2]) > Math.max(.011, Math.abs(v) * .006)) return [m[0].trim(), num(v)]; } return null;
 }
-root.Tools = { solve, evaluate, facts, badMath, digits, num };
+function whole(q, f) { // ผลคำนวณนี้ใช้เลขในโจทย์ครบทุกตัวไหม ไม่ครบแปลว่าโจทย์ยังมีขั้นต่อไป
+  const n = s => (digits(s).match(/\d+(?:\.\d+)?/g) || []).map(Number), N = n(q); return /^เริ่ม /.test(f) ? N.length <= 4 : /^ราคา |% ของ /.test(f) ? N.length <= 2 : /^เกิดปี/.test(f) ? N.length <= 1 : N.every(x => n(f).includes(x));
+}
+function say(f) { // เล่าผลคำนวณเป็นภาษาคน
+  let m; if ((m = /^เริ่ม (\d\d):(\d\d) บวก (\d+) นาที = (\d\d:\d\d)$/.exec(f))) return m[4].replace(/^0/, '') + ' น.\n' + +m[1] + ':' + m[2] + ' บวกไป ' + [m[3] >= 60 ? Math.floor(m[3] / 60) + ' ชั่วโมง' : '', m[3] % 60 ? m[3] % 60 + ' นาที' : ''].filter(Boolean).join(' ');
+  if ((m = /^ราคา ([\d,.]+) ลด ([\d.]+)% เหลือ ([\d,.]+)$/.exec(f))) return 'เหลือ ' + m[3] + ' บาท\nลดไป ' + num(digits(m[1]) - digits(m[3])) + ' บาท'; return f;
+}
+root.Tools = { whole, say, solve, evaluate, facts, badMath, digits, num };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

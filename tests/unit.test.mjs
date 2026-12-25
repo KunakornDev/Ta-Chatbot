@@ -68,3 +68,8 @@ test('ประโยคแรกต้องตรงกับที่คำ�
   const g = page(), V = g.Verify; assert.equal(V.check({ text: 'เหลือ 5 ผล\nเหลือ 15 ผล\n12 - 5 + 8 = 15', q: 'เหลือกี่ผล', kind: 'reason' }).ok, false); assert.equal(V.check({ text: 'เหลือ 15 ผล\n12 - 5 + 8 = 15', q: 'เหลือกี่ผล', kind: 'reason' }).ok, true);
   const M = g.Agent.build('จากที่รู้เรื่องเรา แนะนำวิธีอ่านหนังสือหน่อย', 'advice', { msgs: [], evidence: [], facts: [], memory: { name: '', facts: ['เรียนหมออยู่'] } }); assert.match(M.at(-1).content, /ต้องเอามาใช้ในคำตอบ: เรียนหมออยู่/);
 });
+test('โจทย์หลายขั้นไม่ตอบแค่ขั้นแรก', async () => {
+  const T = page().Tools, one = 'เสื้อราคา 800 บาท ลด 25% เหลือเท่าไร', two = 'เสื้อราคา 800 บาท ลด 25% ซื้อ 3 ตัว จ่ายเท่าไร'; assert.equal(T.whole(one, T.facts(one)[0]), true); assert.equal(T.whole(two, T.facts(two)[0]), false);
+  const ask = await room(page(), { brain: 'off' }); assert.equal((await ask(one)).text, 'เหลือ 600 บาท\nลดไป 200 บาท'); assert.match((await ask('รถไฟออก 9:40 ใช้เวลา 2 ชั่วโมง 35 นาที ถึงกี่โมง')).text, /^12:15 น\./); assert.doesNotMatch((await ask(two)).text, /^เหลือ 600/);
+  const g = page({ net: says('จ่าย 1,800 บาท\n800 × 0.75 × 3 = 1800') }), a = await (await room(g, { brain: 'own', own: { preset: 'custom', url: 'http://127.0.0.1:1/v1', model: 'x' } }))(two); assert.match(a.text, /1,800/);
+});
