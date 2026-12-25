@@ -88,3 +88,7 @@ test('เรียงลำดับจากคำเปรียบเที�
 });
 test('แก้คำบอกปีก่อนคริสตกาลที่โมเดลเขียนผิด', () => { const P = page().Verify.polish; assert.equal(P('สร้างในยุคก่อนคริสต์ศตวรรษที่ 2500 โดยแรงงาน'), 'สร้างราว 2,500 ปีก่อนคริสตกาล โดยแรงงาน'); assert.equal(P('ในคริสต์ศตวรรษที่ 15'), 'ในคริสต์ศตวรรษที่ 15'); });
 test('ป้ายอ้างอิงที่โมเดลใส่มาไม่หลุดไปถึงคนแชท', () => { assert.equal(page().Verify.polish('สร้างเพื่อเป็นสุสาน [ข้อมูลอ้างอิง]'), 'สร้างเพื่อเป็นสุสาน'); });
+test('โมเดลฟรีที่ร่างแรกไม่ผ่าน ได้แก้อีกรอบก่อนถอย', async () => {
+  let n = 0; const g = page(), p = { id: 'f', name: 'f', limited: true, wait: () => 0, chat: async () => ({ text: n++ ? 'เหมือนเขย่าขวดน้ำอัดลมแล้วเปิดฝา แก๊สในหินหนืดดันมันพุ่งขึ้นมา' : '화산은 폭발하는 산이야 마그마가 올라와', model: 'x' }) }; await Promise.all([g.Research.ready(), g.Brain.warm()]);
+  const a = await g.Agent.reply('อธิบายภูเขาไฟระเบิดให้เข้าใจง่ายๆหน่อย', { r: { intent: 'web', web: true, id: 'x', bubbles: [] }, msgs: [], memory: { name: '', facts: [] }, providers: [p] }); assert.match(a.text, /น้ำอัดลม/); assert.equal(n, 2);
+});
