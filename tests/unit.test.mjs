@@ -73,3 +73,7 @@ test('โจทย์หลายขั้นไม่ตอบแค่ขั�
   const ask = await room(page(), { brain: 'off' }); assert.equal((await ask(one)).text, 'เหลือ 600 บาท\nลดไป 200 บาท'); assert.match((await ask('รถไฟออก 9:40 ใช้เวลา 2 ชั่วโมง 35 นาที ถึงกี่โมง')).text, /^12:15 น\./); assert.doesNotMatch((await ask(two)).text, /^เหลือ 600/);
   const g = page({ net: says('จ่าย 1,800 บาท\n800 × 0.75 × 3 = 1800') }), a = await (await room(g, { brain: 'own', own: { preset: 'custom', url: 'http://127.0.0.1:1/v1', model: 'x' } }))(two); assert.match(a.text, /1,800/);
 });
+test('โจทย์เล่าเรื่อง: โมเดลตั้งนิพจน์ ตัวคำนวณคิดเลข', async () => {
+  const seen = [], g = page({ net: async (u, o) => { const b = JSON.parse(o.body), sys = b.messages[0].content; seen.push(sys.slice(0, 20)); return says(/^เปลี่ยนโจทย์/.test(sys) ? '12 - 5 + 8' : seen.length < 3 ? 'เหลือ 5 ผล' : 'เหลือ 15 ผล\n12 - 5 + 8 = 15')(); } });
+  const a = await (await room(g, { brain: 'own', own: { preset: 'custom', url: 'http://127.0.0.1:1/v1', model: 'x' } }))('แม่มีส้ม 12 ผล ให้พี่ 5 ผล แล้วซื้อเพิ่มอีก 8 ผล เหลือกี่ผล'); assert.match(a.text, /^เหลือ 15 ผล/); assert.ok(g.rejected.some(r => /คำนวณ/.test(r.why)));
+});

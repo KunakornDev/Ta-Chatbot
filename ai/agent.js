@@ -53,7 +53,7 @@ function history(msgs, budget) { // ข้อความล่าสุดเ�
 }
 function build(q, kind, { msgs, evidence, facts, memory, small, now = new Date() }) {
   const h = history(msgs, small ? 900 : 5000), know = [memory.name ? 'เพื่อนชื่อ ' + memory.name : '', ...memory.facts.slice(small ? -8 : -30)].filter(Boolean);
-  const sys = BASE + '\n\nงานรอบนี้: ' + HOW[kind] + (/วัน|ปี|เดือน|ตอนนี้|ล่าสุด|อายุ|สัปดาห์|อาทิตย์|เสาร์|ศุกร์|จันทร์|today|date|year|now/i.test(q) ? '\nวันนี้ ' + now.toLocaleDateString('th-TH', { dateStyle: 'full' }) : '') + (know.length ? '\nเรื่องที่เพื่อนให้จำไว้ (ใช้เมื่อเกี่ยว): ' + know.join(' / ') : '') + (h.old.length ? '\nก่อนหน้านี้เพื่อนเคยถาม: ' + h.old.join(' / ') : '');
+  const sys = BASE + '\n\nงานรอบนี้: ' + (kind === 'reason' && facts.length ? 'ประโยคแรกตอบค่าที่คำนวณไว้พร้อมหน่วย แล้วบอกวิธีคิดสั้นๆ พร้อมสมการ' : HOW[kind]) + (/วัน|ปี|เดือน|ตอนนี้|ล่าสุด|อายุ|สัปดาห์|อาทิตย์|เสาร์|ศุกร์|จันทร์|today|date|year|now/i.test(q) ? '\nวันนี้ ' + now.toLocaleDateString('th-TH', { dateStyle: 'full' }) : '') + (know.length ? '\nเรื่องที่เพื่อนให้จำไว้ (ใช้เมื่อเกี่ยว): ' + know.join(' / ') : '') + (h.old.length ? '\nก่อนหน้านี้เพื่อนเคยถาม: ' + h.old.join(' / ') : '');
   const ev = evidence.length ? 'ข้อมูลอ้างอิง\n' + evidence.map(e => '[' + e.t + ']\n' + e.x).join('\n\n').slice(0, small ? 1500 : 4200) + '\n\n' : '', f = facts.length ? 'ผลคำนวณที่ถูกต้อง: ' + facts.join(' / ') + '\n\n' : kind === 'know' && !evidence.length ? 'ค้นแล้วไม่เจอข้อมูลเรื่องนี้ ถ้าเป็นชื่อที่ไม่รู้จักจริงๆ ให้ตอบว่า ไม่แน่ใจ ค้นแล้วไม่เจอ ห้ามเดาปี ตัวเลข หรือชื่อ\n\n' : '';
   const mine = memory.facts.length && (kind === 'advice' || /(เรื่อง|เกี่ยวกับ|เหมาะกับ|ของ|รู้จัก)\s*(เรา|ผม|ฉัน|หนู|กู)|จากที่รู้/.test(q)) ? 'เรื่องของคนถาม ต้องเอามาใช้ในคำตอบ: ' + memory.facts.slice(-12).join(' / ') + '\n\n' : '';
   const M = h.M; if (M.length && M[M.length - 1].role === 'user') M.push({ role: 'assistant', content: 'อืม' }); return [{ role: 'system', content: sys }, ...M, { role: 'user', content: ev + f + mine + (ev || f || mine ? 'ข้อความจากเพื่อน: ' : '') + q }];
@@ -73,6 +73,16 @@ async function compose(q, kind, ctx, { patient, status, signal, providers }) { /
     }
   }
   return { err: err || new root.AI.AIError('none') };
+}
+const SETUP = `เปลี่ยนโจทย์เป็นนิพจน์เลขบรรทัดเดียว ใช้ + - * / วงเล็บ และตัวเลขเท่านั้น ห้ามอธิบาย ห้ามใส่คำตอบ
+โจทย์: มีเงิน 100 บาท ซื้อขนม 3 ชิ้น ชิ้นละ 20 บาท เหลือเท่าไร
+100 - 3 * 20
+โจทย์: ของราคา 500 ลด 10% ซื้อ 2 ชิ้น จ่ายเท่าไร
+500 * (1 - 10 / 100) * 2
+ถ้าไม่ใช่โจทย์คำนวณ ตอบ NONE`;
+async function setup(q, msgs, p, { status, signal }) { // โมเดลตั้งนิพจน์ ตัวคำนวณคิดเลข โมเดลเล็กคิดเลขเองพลาดบ่อย
+  const past = msgs.filter(m => m && m.t).slice(-4).map(m => (m.w === 'me' ? 'ถาม: ' : 'ตอบ: ') + m.t.slice(0, 200)).join('\n'); status('กำลังตั้งสมการ');
+  try { const r = await p.chat([{ role: 'system', content: SETUP }, { role: 'user', content: (past ? 'ที่คุยมาก่อน\n' + past + '\n\n' : '') + 'โจทย์: ' + q }], { max: 60, temp: 0, signal }), x = r.text.replace(/```\w*|`|\$/g, '').split('\n').map(s => s.replace(/=.*$/, '').trim()).find(s => /^[\d\s.,+\-*\/×÷()%]+$/.test(s) && /\d\s*[+\-*\/×÷]/.test(s)); if (!x) return ''; const v = root.Tools.evaluate(x); if (v == null) return ''; const f = x.replace(/\s+/g, ' ') + ' = ' + root.Tools.num(v); return root.Tools.whole(q.replace(/\d+\s*%/g, ''), f) ? f : ''; } catch (e) { return ''; }
 }
 /* ---------- 4. หาข้อมูล ---------- */
 const old = a => a && { text: a.lines ? a.lines.join('\n') : a.text, src: a.src || [], miss: a.miss, go: a.go, ask: a.ask, sure: a.sure };
@@ -106,9 +116,10 @@ async function reply(q, { r, msgs, memory, prev = '', providers = [], status = (
   if (more) { const m = await more(q); if (m) return { ...m, kind: 'know' }; } // "ต่อ" ของบทเรียนเดิม
   const open = providers.some(p => !p.limited), free = providers.some(p => p.wait() === 0), facts = root.Tools.facts(q), base = { msgs, memory, facts, log }, opt = { status, signal, providers };
   if (kind === 'chat') { const deep = [...q].length > 12 || open; if (providers.length && deep && (open || free) && (r.chat || [...q].length > 18 || open)) { const a = await compose(q, 'chat', { ...base, evidence: [] }, { ...opt, patient: 0 }); if (a.text) return { text: a.text, kind, by: a.by }; } return { list: bubbles(), kind }; }
+  let posed = false; if (kind === 'reason' && open && /\d/.test(root.Tools.digits(q)) && /กี่|เท่าไ|เหลือ|รวม|เฉลี่ย|คนละ|ทอน|how (many|much)/i.test(q) && !root.Tools.solve(q) && !facts.some(f => root.Tools.whole(q, f))) { const f = await setup(q, msgs, providers.find(p => !p.limited), opt); if (signal && signal.aborted) return { stopped: true }; if (f) { facts.splice(0, facts.length, f); posed = true; } }
   let g = { ev: [], best: null }; if (['know', 'explain', 'compare', 'reason', 'advice'].includes(kind) && !(kind === 'reason' && facts.length)) { status('กำลังหาข้อมูล'); g = await gather(q, r, kind, prev).catch(() => g); if (signal && signal.aborted) return { stopped: true }; }
   const eq = root.Tools.solve(q), done = eq ? facts : facts.filter(f => !/^ตอนนี้/.test(f) && root.Tools.whole(q, f)), told = done.length ? eq ? eq.line + (eq.steps ? '\n' + eq.steps : '') : done.map(root.Tools.say).join('\n') : '';
-  if (kind === 'reason' && told && !/อธิบาย|ทำไม|เพราะ|วิธี/.test(q)) return { text: told, kind }; // คำนวณได้ตรงๆ ไม่ต้องรอโมเดล
+  if (kind === 'reason' && told && !posed && !/อธิบาย|ทำไม|เพราะ|วิธี/.test(q)) return { text: told, kind }; // คำนวณได้ตรงๆ ไม่ต้องรอโมเดล
   const who = kind === 'know' && !g.exact && !g.site && !g.gone && !(g.best && g.best.sure) ? stranger(q, g.best) : ''; if (who) return { text: 'ไม่รู้จัก' + who + 'อะ ค้นแล้วไม่เจอ', src: [], miss: true, kind: 'know', go: { t: 'ลองค้นต่อใน Google', u: 'https://www.google.com/search?q=' + encodeURIComponent(who) } };
   if (g.exact || (kind === 'know' && g.best && g.best.sure && !open)) return { ...g.best, kind: 'know' }; // มีคำตอบที่ตรวจไว้แล้ว ไม่เปลืองโควตา
   const must = kind !== 'know' || !g.best || g.best.miss || (g.gone && true), a = providers.length ? await compose(q, kind, { ...base, evidence: g.ev, site: g.site }, { ...opt, patient: must ? 65 : ['what', 'sum', ''].includes(root.Brain.kindOf(q)) ? 18 : 50 }) : { err: new root.AI.AIError('none') };
