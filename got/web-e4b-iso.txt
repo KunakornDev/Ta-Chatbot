@@ -1,0 +1,285 @@
+isolated true gpu true cores 4
+ggml_webgpu: Failed to get an adapter: WebGPU not available on this browser (requestAdapter returned null)
+ggml_webgpu: Failed to get an adapter: WebGPU not available on this browser (requestAdapter returned null)
+Starting RPC server v12.0.0
+  endpoint       : 127.0.0.1:5001
+  local cache    : n/a
+Devices:
+  CPU: CPU (4095 MiB, 4095 MiB free)
+  transport      : TCP
+ggml_webgpu: Failed to get an adapter: WebGPU not available on this browser (requestAdapter returned null)
+Starting RPC server v12.0.0
+  endpoint       : 127.0.0.1:5002
+  local cache    : n/a
+Devices:
+  CPU: CPU (4095 MiB, 4095 MiB free)
+  transport      : TCP
+ggml_webgpu: Failed to get an adapter: WebGPU not available on this browser (requestAdapter returned null)
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+Accepted client connection
+Client connection closed
+load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token:      1 '<eos>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: '</s>' is a normal token here, removing it from EOG list
+'
+Accepted client connection
+Client connection closed
+Accepted client connection
+Accepted client connection
+Client connection closed
+Accepted client connection
+ggml_aligned_malloc: insufficient memory (attempted to allocate 2047.88 MB)
+ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 2147362048
+[alloc_buffer] device: 0, size: 2.00 GiB -> failed
+[ggml_backend_rpc_buffer_type_alloc_buffer] endpoint: 127.0.0.1:5002, device: 0, size: 2.00 GiB -> failed
+ggml_gallocr_reserve_n_impl: failed to allocate RPC0[127.0.0.1:5002] buffer of size 2946040064
+graph_reserve: failed to allocate compute buffers
+sched_reserve: compute buffer allocation failed, retrying without pipeline parallelism
+loaded 46.6s
+Q ใครสร้างพีระมิด
+A ชาวอียิปต์โบราณอ่ะ เขาเป็นคนสร้างนะ
+   first 5.8s, 3.5 tok/s
+Q อธิบายฟิสิกส์ควอนตัมเหมือนเราอายุ 10 ขวบ
+A แก คิดว่าอะตอมมันเป็นเหมือนเลโก้เล็กๆ ใช่ป่ะ? ⚛️
+
+ฟิสิกส์ควอนตัมมันคือการดูว่าเลโก้พวกนี้มันทำงานยังไงในระดับที่โคตรเล็กเลยอะ! 🤏
+
+ปกติเราคิดว่าทุกอย่างมันเคลื่อนที่แบบต่อเนื่อง เหมือนรถที่วิ่งไปเรื่อยๆ แต่ในโลกควอนตัม มันไม่เป็นแบบนั้น! มันเหมือนว่ามันกระโดดๆ ไปมาได้เท่านั้น เหมือนเปิด/ปิดสวิตช์เลย ไม่ใช่ค่อยๆ เร่ง
+
+แล้วที่พีคกว่านั้นคือ... สิ่งเล็กๆ พวกนี้มันแปลกมาก! มันเหมือนมันเป็น **"คลื่น"** (เหมือนคลื่นน้ำ) ในเวลาเดียวกันกับเป็น **"อนุภาค"** (เหมือนเม็ดฝุ่น) 🤯
+
+เหมือนตอนที่เรามองมัน มันถึงจะตัดสินใจว่า "โอเค ฉันจะเป็นอนุภาคนะ" หรือ "โอเค ฉันจะเป็นคลื่นนะ"
+
+สรุปง่ายๆ คือ: **มันเล็กจนเรามองไม่เห็น และ
+   first 3.9s, 3.4 tok/s
+Q ถ้าแมวทุกตัวกลัวน้ำ แล้วส้มเป็นแมว ส้มกลัวน้ำไหม เพราะอะไร
+A ก็ไม่รู้ดิ 🤔 เพราะเราไม่รู้ว่าส้มเป็นแมวตัวไหนอ่ะ 😂
+   first 4.2s, 3.5 tok/s
+Q รถไฟออก 9:40 ใช้เวลา 2 ชั่วโมง 35 นาที ถึงกี่โมง
+A ออก 9:40 บวก 2 ชั่วโมง 35 นาที ก็จะถึงตอน 12:15 จ้ะ
+   first 4.1s, 3.5 tok/s
+Q print("a"+1) ใน python error เพราะอะไร
+A โค้ดนั้นมันผิดเพราะแกพยายามเอาตัวอักษร ("a") ไปบวกกับตัวเลข (1) ไง
+
+Python มันไม่รู้จะเอาอะไรมาบวกกันระหว่างตัวอักษรกับตัวเลขอะ มันเลย Error อ่ะ
+
+ถ้าจะให้มันทำงานได้ ต้องแปลงตัวอักษรให้เป็นตัวเลขก่อน หรือเอาตัวเลขไปบวกกับตัวเลขก็ได้นะ
+   first 2.8s, 3.5 tok/s
+Q ขอไอเดียธุรกิจเล็กๆ 3 อย่าง
+A จัดไป! ลองดู 3 ไอเดียนี้ อาจจะโดนใจนะ
+
+1. **ขายของมือสอง/วินเทจออนไลน์:** หาของดีๆ ที่คนอื่นทิ้ง หรือของเก่าสวยๆ มาขายใน IG/Facebook คนชอบของมีสไตล์แบบนี้แหละ
+2. **รับทำอาหาร/ขนมเดลิเวอรี่:** ถ้าทำอาหารอร่อย ลองทำเมนูเฉพาะทาง เช่น ขนมปังปิ้งสูตรพิเศษ หรืออาหารคลีนส่งให้คนทำงาน
+3. **บริการช่วยจัดระเบียบ/จัดบ้าน (Decluttering):** หลายคนไม่มีเวลาจัดการบ้านตัวเอง ถ้าเราช่วยจัดให้เป็นระเบียบ รับรองมีคนจ้างแน่นอน
+
+ลองดูว่าอันไหนน่าจะใช่สไตล์เราที่สุด! 😊
+   first 2.7s, 3.5 tok/s
+DONE
