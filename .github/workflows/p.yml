@@ -1,0 +1,25 @@
+name: probe9
+on: { push: { branches: [probe9] } }
+permissions: { contents: write }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: e2b-web, how: local, f: 'ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf' }
+          - { n: e2b-srv, how: own, f: 'ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf' }
+          - { n: e4b-srv, how: own, f: 'unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf' }
+          - { n: b26-srv, how: own, f: 'unsloth/gemma-4-26B-A4B-it-GGUF/resolve/main/gemma-4-26B-A4B-it-UD-Q3_K_M.gguf' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          curl -sfL --retry 4 "https://huggingface.co/${{ matrix.f }}" -o /tmp/m.gguf; npm i --no-save playwright@1 >/dev/null 2>&1; npx playwright install --with-deps chromium >/dev/null 2>&1
+          if [ ${{ matrix.how }} = own ]; then docker run -d --name srv -p 8080:8080 -v /tmp:/m ghcr.io/ggml-org/llama.cpp:server -m /m/m.gguf -c 8192 -np 1 -t 4 --host 0.0.0.0 --port 8080 --jinja; for i in $(seq 120); do curl -sf http://127.0.0.1:8080/health > /dev/null && break; sleep 3; done; node tests/smart.mjs own http://127.0.0.1:8080/v1/chat/completions ${{ matrix.n }}; else node tests/smart.mjs local /tmp/m.gguf ${{ matrix.n }}; fi
+      - run: |
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'; mkdir -p got; cp out/* got/ || true; git checkout -q -b p9-${{ matrix.n }}; git add -f got && git commit -qm out && git push -qf origin p9-${{ matrix.n }}
+        if: always()
