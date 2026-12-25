@@ -8,7 +8,7 @@ function outside(t, f) { // แก้เฉพาะข้อความ ไม
 }
 function polish(t, short) {
   t = String(t).normalize('NFC').replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').replace(/<คิด>[\s\S]*?(<\/คิด>|$)/g, '').replace(/<\/?(ตอบ|คำตอบ|answer)>/gi, '').replace(/^\s*(Chatbot|บอท|คำตอบ|ตอบ|A|Assistant)\s*[:：]\s*/i, '').trim();
-  t = outside(t, x => x.replace(/(นะ)?(ครับผม|ครับ|ค่ะ|คะ(?=\s|$|[?？]))/g, '$1').replace(emoji, '').replace(/\s*(นะ|เว้ย|วะ)?มึง(?=\s|$)/g, '$1').replace(/(สิ|ดิ)วะ/g, '$1').replace(/(?:ใน)?(?:ยุค|ช่วง|สมัย)?ก่อนคริสต์ศตวรรษที่\s*(\d{3,4})/g, (m, n) => 'ราว ' + (+n).toLocaleString('en-US') + ' ปีก่อนคริสตกาล').replace(/[!！]+/g, '').replace(/ ๆ/g, 'ๆ').replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n{3,}/g, '\n\n'));
+  t = outside(t, x => x.replace(/(นะ)?(ครับผม|ครับ|ค่ะ|คะ(?=\s|$|[?？]))/g, '$1').replace(emoji, '').replace(/\s*(นะ|เว้ย|วะ)?มึง(?=\s|$)/g, '$1').replace(/\s*\[(ข้อมูล)?อ้างอิง\]/g, '').replace(/(สิ|ดิ)วะ/g, '$1').replace(/(?:ใน)?(?:ยุค|ช่วง|สมัย)?ก่อนคริสต์ศตวรรษที่\s*(\d{3,4})/g, (m, n) => 'ราว ' + (+n).toLocaleString('en-US') + ' ปีก่อนคริสตกาล').replace(/[!！]+/g, '').replace(/ ๆ/g, 'ๆ').replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n{3,}/g, '\n\n'));
   const L = t.split('\n').map(s => s.trim()); if (L.filter(Boolean).length > 1) { if (/^(นี่(คือ|เป็น)|ต่อไปนี้|แน่นอน|ได้เลย|โอเค|จัดให้)/.test(L[0]) && [...L[0]].length < 130) t = t.slice(t.indexOf('\n')).trim(); // คำเกริ่น
     t = t.replace(/\n+[^\n`]{0,24}((แบบ|ข้อ|อัน|ชื่อ|ตัว|เรื่อง)ไหน|สนใจ|อยากให้|ต้องการให้|อยากรู้|หากต้องการ|ถ้าต้องการ|ถ้าอยาก|บอกได้|ถามได้|มีอะไรให้)[^\n`]{0,90}$/, ''); } // คำชวนคุยต่อท้าย
   if (short) t = t.replace(/\*\*|__/g, '').replace(/^#+\s*/gm, ''); return t.replace(/^["“](.*)["”]$/s, '$1').trim();
