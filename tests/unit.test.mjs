@@ -86,3 +86,4 @@ test('เรียงลำดับจากคำเปรียบเที�
   const users = [], g = page({ net: async (u, o) => { const b = JSON.parse(o.body); if (/^เปลี่ยนโจทย์/.test(b.messages[0].content)) { users.push(b.messages[1].content); return says(users.length === 1 ? '12 - 5 + 8' : '15 / 3')(); } return says(users.length === 1 ? '15 ผล\n12 - 5 + 8 = 15' : 'ได้คนละ 5 ผล\n15 / 3 = 5')(); } }), ask = await room(g, { brain: 'own', own: { preset: 'custom', url: 'http://127.0.0.1:1/v1', model: 'x' } });
   await ask('แม่มีส้ม 12 ผล ให้พี่ 5 ผล แล้วซื้อเพิ่มอีก 8 ผล เหลือกี่ผล'); const b = await ask('ถ้าแบ่งให้คนเท่าๆ กัน 3 คน ได้คนละกี่ผล'); assert.match(users[1], /คำตอบล่าสุดคือ 15/); assert.match(b.text, /5 ผล/);
 });
+test('แก้คำบอกปีก่อนคริสตกาลที่โมเดลเขียนผิด', () => { const P = page().Verify.polish; assert.equal(P('สร้างในยุคก่อนคริสต์ศตวรรษที่ 2500 โดยแรงงาน'), 'สร้างราว 2,500 ปีก่อนคริสตกาล โดยแรงงาน'); assert.equal(P('ในคริสต์ศตวรรษที่ 15'), 'ในคริสต์ศตวรรษที่ 15'); });
