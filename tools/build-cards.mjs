@@ -94,6 +94,8 @@ function merge(dir) {
   for (const f of readdirSync(dir).filter(f => /^cards-.*\.json$/.test(f))) for (const r of JSON.parse(readFileSync(dir + '/' + f, 'utf8'))) {
     if (r.skip) { I.skip.add(r.faq ? r.faq.split(' / ')[0] : r.t); continue; } if (r.faq) { const q = r.faq.split(' / '); I.faq = I.faq.filter(o => o.q[0] !== q[0]); I.faq.push({ q, a: r.a, t: r.t, u: r.u }); n++; continue; }
     const { t, en, ...c } = r; if (pos.has(t)) all[pos.get(t)] = c; else { pos.set(t, all.length); I.t.push(t); all.push(c); } if (!know.has(t)) I.x[t] = [en || '', en ? en.replace(/ \(.*\)$/, '') : ''].filter((v, i, a) => v && a.indexOf(v) === i); n++; }
+  for (const [q, x] of Object.entries(json('tools/fixes.json') || {})) { // คำตอบที่คนตรวจแล้วแก้เอง ทับของโมเดลเสมอ
+    const f = I.faq.find(o => o.q[0] === q); if (f) f.a = x.a; else if (x.u) I.faq.push({ q: [q, ...(x.alt || [])], a: x.a, t: x.t, u: x.u }); }
   mkdirSync(at('data/cards/'), { recursive: true }); for (let k = 0; k * PER < all.length; k++) writeFileSync(at('data/cards/' + k + '.json'), JSON.stringify(all.slice(k * PER, k * PER + PER)));
   writeFileSync(at('data/cards/index.json'), JSON.stringify({ built: new Date().toISOString(), per: PER, t: I.t, x: I.x, f: (plan(), Object.fromEntries(Object.entries(calls).filter(([, t]) => pos.has(t)))), faq: I.faq, skip: [...I.skip], source: 'เรียบเรียงจาก Wikipedia CC BY-SA 4.0' })); console.log('เพิ่ม', n, 'รวม', I.t.length, 'เรื่อง', I.faq.length, 'คำถาม');
 }

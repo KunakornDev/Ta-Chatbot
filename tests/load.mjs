@@ -1,10 +1,11 @@
 // โหลดสคริปต์ของหน้าเว็บมาทดสอบใน Node: ไฟล์ข้อมูลอ่านจากดิสก์ ที่เหลือคุมด้วย net()
 import { readFileSync, existsSync } from 'node:fs'; import vm from 'node:vm';
 const ROOT = new URL('../', import.meta.url), at = p => new URL(p, ROOT);
-export function page({ net = () => { throw new Error('offline'); } } = {}) {
+export function page({ cards = null, net = () => { throw new Error('offline'); } } = {}) {
   const calls = [], store = new Map(), g = { console, URL, TextDecoder, TextEncoder, AbortController, AbortSignal, Intl, setTimeout, clearTimeout, atob, performance, structuredClone };
   g.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
   g.fetch = async (u, o = {}) => { u = String(u); if (!/^https?:/.test(u)) { const p = at(u.split('?')[0]); if (!existsSync(p)) return { ok: false, status: 404, headers: new Headers() }; const s = readFileSync(p, 'utf8'); return { ok: true, status: 200, headers: new Headers(), json: async () => JSON.parse(s), text: async () => s }; } calls.push({ u, body: o.body && JSON.parse(o.body), headers: o.headers }); return net(u, o); };
+  g.TA_CARDS = cards || {}; // คำตอบที่เตรียมไว้เปลี่ยนทุกคืน ชุดทดสอบจึงไม่ผูกกับของจริง
   g.window = g; g.globalThis = g; vm.createContext(g); for (const f of ['config.js', 'engine.js', 'replies.js', 'guide.js', 'mysite.js', 'research.js', 'brain.js', 'ai/tools.js', 'ai/verify.js', 'ai/providers.js', 'ai/memory.js', 'ai/agent.js']) vm.runInContext(readFileSync(at(f), 'utf8'), g, { filename: f });
   g.TaBot.load(JSON.parse(readFileSync(at('model.json'), 'utf8'))); g.Memory.load(); return Object.assign(g, { calls, store });
 }

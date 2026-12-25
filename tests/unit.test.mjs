@@ -93,3 +93,7 @@ test('โมเดลฟรีที่ร่างแรกไม่ผ่า�
   const a = await g.Agent.reply('อธิบายภูเขาไฟระเบิดให้เข้าใจง่ายๆหน่อย', { r: { intent: 'web', web: true, id: 'x', bubbles: [] }, msgs: [], memory: { name: '', facts: [] }, providers: [p] }); assert.match(a.text, /น้ำอัดลม/); assert.equal(n, 2);
 });
 test('ชื่อเรื่องที่ถามโผล่หลายครั้งไม่นับว่าวน', () => { const V = page().Verify, t = 'ภูเขาไฟระเบิดเพราะแก๊สดัน ภูเขาไฟระเบิดแรงถ้าหินหนืดข้น ภูเขาไฟระเบิดเบาถ้าหินหนืดเหลว ภูเขาไฟระเบิดแล้วทิ้งเถ้าไว้ ภูเขาไฟระเบิดซ้ำได้'; assert.equal(V.loops(t, 'อธิบายภูเขาไฟระเบิดหน่อย'), false); assert.equal(V.loops('ฟูจิมีกิจกรรมระเบิดสูงมาก มายอนมีกิจกรรมระเบิดสูงมาก เมราปีมีกิจกรรมระเบิดสูงมาก คิลาเวอามีกิจกรรมระเบิดสูงมาก', 'อธิบายภูเขาไฟหน่อย'), true); });
+test('ใครสร้าง ไม่ไปหยิบคำตอบของ สร้างยังไง', async () => {
+  const f = (q, a) => ({ q: [q], a, t: 'พีระมิด', u: 'https://x/' }), mk = faq => ({ 'index.json': { t: [], per: 60, x: {}, f: {}, faq } }), how = f('พีระมิดสร้างยังไง', 'ลากหินขึ้นทางลาด'), who = f('ใครสร้างพีระมิด', 'แรงงานชาวอียิปต์');
+  assert.doesNotMatch((await (await room(page({ cards: mk([how]) }), { brain: 'off' }))('ใครสร้างพีระมิด')).text, /ทางลาด/); const g = await room(page({ cards: mk([how, who]) }), { brain: 'off' }); assert.match((await g('ใครสร้างพีระมิด')).text, /แรงงาน/); assert.match((await g('พีระมิดสร้างยังไง')).text, /ทางลาด/);
+});

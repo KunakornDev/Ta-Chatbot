@@ -30,7 +30,7 @@ const pairs = s => { const x = nk(s), o = new Set(); for (let i = 0; i < x.lengt
 const bag = s => ({ w: words(same(s)), g: pairs(same(s)), k: kindOf(s) }), HARD = new Set(['who', 'when', 'where', 'why', 'amount', 'cure', 'sign']);
 function near(a, b) { // คำถามสองอันถามเรื่องเดียวกันไหม 0 ถึง 1
   const hit = a.w.filter(x => b.w.some(y => y === x || (x.length > 3 && (y.includes(x) || x.includes(y))))).length, w = a.w.length || b.w.length ? hit / Math.max(1, Math.min(a.w.length, b.w.length) * .5 + Math.max(a.w.length, b.w.length) * .5) : .5; let c = 0; for (const x of a.g) if (b.g.has(x)) c++;
-  return w * .5 + (c * 2 / (a.g.size + b.g.size || 1)) * .3 + (a.k && a.k === b.k ? .28 : HARD.has(a.k) && HARD.has(b.k) ? -.18 : 0);
+  return w * .5 + (c * 2 / (a.g.size + b.g.size || 1)) * .3 + (a.k && a.k === b.k ? .28 : b.k && /^(who|when|where|amount)$/.test(a.k) ? -.4 : HARD.has(a.k) && HARD.has(b.k) ? -.18 : 0);
 }
 const cutTopic = (q, names) => { let s = q; for (const n of [...names].filter(Boolean).sort((a, b) => b.length - a.length)) s = s.split(n).join(' '); return s.trim(); };
 /* ---------- อ่านทั้งหน้าแล้วหยิบตรงที่ตอบ ---------- */
