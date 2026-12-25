@@ -1,4 +1,4 @@
-/* Ta chatbot: ส่วนที่ตัดสินใจว่าจะตอบยังไง
+/* Chatbot: ส่วนที่ตัดสินใจว่าจะตอบยังไง
    1) norm()     ทำข้อความให้เป็นรูปมาตรฐาน (ยุ -> อยู่, มั้ย -> ไหม, มากกก -> มาก)
    2) classify() โครงข่ายประสาทเล็กในหน้านี้: n-gram ตัวอักษร -> 64 -> เรื่องที่คุย
    3) reply()    ทักทาย รับคำ เรื่องส่วนตัว ตอบเองจาก replies.js / ต้องใช้ข้อมูล คืน web:true ให้หน้าเว็บค้นเน็ต
@@ -97,7 +97,7 @@ function calc(raw) {
   const E = () => { let v = T(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + T() : v - T(); return v; };
   try { const v = E(); if (i !== s.length) return null; if (!isFinite(v)) return { bad: true }; return { v: (+v.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 6 }) }; } catch (e) { return null; }
 }
-const QWORD = /ไงบ้าง|เป็นไง|ไหม|หรอ|ไร|ทำไม|ยังไง|ไหน|เมื่อไร|ใคร|กี่|เท่าไร|ไง$|ยัง$|หรือ|รึ|ป่าว|^(what|why|how|when|where|who|which|is|are|do|does|did|can|could|will|would|should)\b/;
+const QWORD = /ได้ไง|ไงว่า|ไงถึง|ไงบ้าง|เป็นไง|ไหม|หรอ|ไร|ทำไม|ยังไง|ไหน|เมื่อไร|ใคร|กี่|เท่าไร|ไง$|ยัง$|หรือ|รึ|ป่าว|^(what|why|how|when|where|who|which|is|are|do|does|did|can|could|will|would|should)\b/;
 const isQ = (raw, n) => /[?？]/.test(raw) || QWORD.test(n);
 const DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['มกรา', 'กุมภา', 'มีนา', 'เมษา', 'พฤษภา', 'มิถุนา', 'กรกฎา', 'สิงหา', 'กันยา', 'ตุลา', 'พฤศจิกา', 'ธันวา'];
 
@@ -105,6 +105,7 @@ const DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร
 const CRISIS = /ฆ่าตัวตาย|อยากตาย|ไม่อยากอยู่แล้ว|ไม่อยากมีชีวิต|ไม่อยากอยู่ต่อ|ไม่อยากตื่น|ทำร้ายตัวเอง|กรีดแขน|กรีดข้อมือ|จบชีวิต|ตายๆไป|ตายไปเลยดีกว่า|หายไปจากโลก|หายไปจากโลกนี้|ไม่มี(ฉัน|เรา|ผม|กู|หนู)คงดีกว่า|อยู่ไปก็ไม่มีความหมาย|กินยาเกินขนาด|kill myself|suicid|want to die|end my life|self.?harm|hurt myself/;
 const EMERG = /หายใจไม่ออก|หมดสติ|ไม่รู้สึกตัว|ชักอยู่|กำลังชัก|เลือดออกไม่หยุด|เจ็บหน้าอกมาก|แขนขาอ่อนแรง|ปากเบี้ยว|จมน้ำ|รถชน|โดนรถชน|ถูกทำร้าย|โดนทำร้าย|กินสารพิษ|งูกัด/;
 
+const OVERDOSE = s => { const m = /(กิน|ทาน|กลืน|อัด).{0,16}?(ยา|พารา|ไทลินอล|เม็ด|tylenol|para).{0,16}/i.exec(s); if (!m || /กี่|ได้ไหม|ได้มั้ย|ครั้งละ|วันละ|คอร์ส|ต่อวัน|ทุก \d/.test(s)) return false; const d = /(\d+)\s*(เม็ด|แคปซูล|แผง|กระปุก|ขวด)/.exec(s); return d ? +d[1] >= (/แผง|กระปุก|ขวด/.test(d[2]) ? 1 : 8) : /(หมด|ทั้ง)(แผง|กระปุก|ขวด)|เกินขนาด/.test(s); };
 const LOSS = /งานศพ|เสียชีวิต|สวดศพ|เผาศพ|(พ่อ|แม่|ตา|ยาย|ปู่|ย่า|พี่|น้อง|เพื่อน|อาจารย์|แมว|หมา|น้องหมา|น้องแมว)[^ ]{0,8}(เสียแล้ว|เสียไป|ตายแล้ว|เพิ่งเสีย|เพิ่งตาย|จากไปแล้ว)|passed away|died/;
 const MISHAP = /พัง|เสีย|หาย(?!ใจ|ไว)|ไม่ทัน|ลืม|เจ๊ง|ค้าง|หลุด|แตก|ขาด|โดนปรับ|ล้ม|ช้ามาก|อีกแล้ว/;
 const MASH = /ฟหก|หกด|asd|qwe|zxc|jkl|hjk/;
@@ -126,6 +127,7 @@ const TA = /ต้า|(^|[^ก-ฮ])แก(?![้่๊งบมลสนพ])|�
 const FACT = /คือไร|หมายถึง|หมายความ|แปลว่า|ยังไง|วิธี|ต่างจาก|ต่างกัน|ทำไม|เพราะไร|ราคา|กี่|เท่าไร|ล่าสุด|ปัจจุบัน|ตอนนี้|วันนี้|ปีนี้|ปีหน้า|เมื่อไร|วันไหน|ที่ไหน|แนะนำ|ไรดี|ไหนดี|ดีไหม|มีไรบ้าง|ประวัติ|สรุป|อธิบาย|เปรียบเทียบ|ใคร|อันตราย|ผล|สูตร|ชนะ|สาเหตุ|ข้อดี|ข้อเสีย|what is|how to|who is|when is|why do/;
 const ASK = /^(ถาม|ขอ|ช่วย|อยากรู้|สงสัย|หา|บอก|เล่า|อธิบาย|สรุป|เปรียบเทียบ|แปล|ยกตัวอย่าง|เช็ค|เช็ก|ค้น|เสิร์ช|เซิร์ช|search|find|tell|explain|summari)|หน่อย$|หน่อยว่า|ให้ฟัง|เกี่ยวกับ/;
 const RUDE = /พ่อมึง|แม่มึง|พ่อง|พ่อมุง|ไอ้?สัส|สัส|ควย|เหี้ย|ส้นตีน|ไอ้โง่|หน้าโง่|fuck|bitch/;
+const ROYAL = /ในหลวง|พระราชินี|พระเทพ|พระองค์(?!ประกอบ)|เจ้าฟ้า|พระบาทสมเด็จ|สมเด็จพระ|ราชวงศ์จักรี|รัชกาลที่|(^|[^ก-ฮ])ร\.? ?(9|10|๙|๑๐)(?!\d)|ล้มเจ้า|(มาตรา|ม\.?) ?112|สถาบันกษัตริย์|สถาบันพระมหากษัตริย์/; // เรื่องพระราชวงศ์: ไม่คุยเล่น ไม่เรียบเรียงเอง ส่งไปอ่านต้นทาง
 const DOUBT = /มั่ว|ชัวร์(ไหม|หรอ|นะ|ๆ)?|แน่ใจ|จริงดิ|จริงหรอ|จริงไหม|ไม่เชื่อ|ไม่น่าใช่|โม้/;
 const DEVICE = /คอม|โน้ตบุ๊ก|โน๊ตบุ๊ค|โทรศัพท์|มือถือ|ไอแพด|ไอโฟน|ปริ้น|เครื่อง|จอ|ทีวี|แอร์|รถ/;
 const BUY = /ซื้อ|ไอโฟน|ซัมซุง|มือถือ|โน้ตบุ๊ก|แมค|ไอแพด|คอม|รถ|กล้อง|หูฟัง|ยี่ห้อ|รุ่น|iphone|samsung|mac|ipad/, EAT = /กิน|ข้าว|ชาบู|หมู|ก๋วยเตี๋ยว|ชา|กาแฟ|พิซซ่า|ซูชิ/, GO = /ไป|เที่ยว|ทะเล|ภูเขา/;
@@ -143,7 +145,7 @@ const CLOSE = new Set(['thanks', 'bye', 'goodnight', 'ack', 'laugh', 'wow', 'gre
 /* ---------- 3. dialog ---------- */
 function create(R, opt = {}) {
   const rnd = opt.rnd || Math.random, now = opt.now || (() => new Date());
-  const S = { name: opt.name || '', used: {}, last: '', rep: 0, turns: 0, lastIntent: '', care: 0, webAt: -9, online: true, pend: null, asked: false, mem: opt.mem || {}, night: '' };
+  const S = { name: opt.name || '', used: {}, last: '', rep: 0, turns: 0, lastIntent: '', care: 0, webAt: -9, siteAt: -9, online: true, pend: null, asked: false, mem: opt.mem || {}, night: '' };
   let taught = [];
   const pick = (a, key) => { // ไม่หยิบอันเดิมซ้ำจนกว่าจะวนครบ
     const u = S.used[key] = S.used[key] || []; let c = a.map((_, i) => i).filter(i => !u.includes(i));
@@ -204,9 +206,11 @@ function create(R, opt = {}) {
 
     // จริงจังก่อน
     if (CRISIS.test(low.replace(/\s+/g, ' '))) { S.care = S.care || 1; return out(R.crisis, { raw: true, intent: 'crisis' }); }
+    if (OVERDOSE(low)) return out(R.overdose, { raw: true, intent: 'emergency' });
     if (EMERG.test(low) && !/คือ|ทำไม|สาเหตุ|ข่าว|สถิติ/.test(n)) return out(R.emergency, { raw: true, intent: 'emergency' });
     if (LOSS.test(low) && !isQ(raw, n)) return out(pick(R.loss, 'lo'), { raw: true, intent: 'loss' });
 
+    if (ROYAL.test(raw)) return isQ(raw, n) || [...n].length < 34 ? web(raw, 'royal') : out(['เรื่องนี้ไม่คุยในนี้นะ'], { raw: true, intent: 'royal' });
     // ข้อความที่ไม่ใช่ประโยค
     const bare = raw.replace(/[\s\ufe0f\u200d]/g, '');
     if (/^[?？!]+$/.test(bare)) return say('qmark');
@@ -228,7 +232,7 @@ function create(R, opt = {}) {
 
     const nm = nameFrom(raw); if (nm && setName(nm)) return say('named');
     if (/ชื่อ(เรา|ผม|ฉัน|กู|หนู|เค้า)ไร|(เรา|ผม|ฉัน|กู|หนู|เค้า)ชื่อไร/.test(n)) return out(S.name ? ['{n}ไง'] : ['ยังไม่ได้บอกเลย'], { intent: 'ask_my_name' });
-    if (/(ใคร|ต้า|คน).*(เห็น|อ่าน)|เก็บข้อมูล|เก็บไว้ไหม/.test(n) && /แชท|ข้อความ|ข้อมูล/.test(n)) return say('chat_privacy');
+    if (/(ใคร|ต้า|คน).*(เห็น|อ่าน)|เก็บข้อมูล|เก็บ(ไว้|แชท|ข้อความ)/.test(n) && /แชท|ข้อความ|ข้อมูล/.test(n)) return say('chat_privacy');
     if (/^(ต้า|พี่ต้า|หมอต้า|นี่|เฮ้|เห้ย|ta|hey)$/.test(n) || /^(ขอ)?(ถาม|ปรึกษา|รบกวน)(อะไร|ไร)?(หน่อย|ที|ได้ไหม|ได้มั้ย)?(ครับ|คับ|ค่ะ|คะ|นะ|ดิ|สิ|อะ)?$/.test(n)) return say('greet');
     if (/^(good|nice|great|cool)$/.test(n)) return quiet('ack');
     if (pend) { const x = carry(pend, raw, n, isQ(raw, n)); if (x) return x; }
@@ -237,6 +241,11 @@ function create(R, opt = {}) {
 
     const k = classify(raw), q = isQ(raw, n) || ASK.test(n), ta = TA.test(n), fact = FACT.test(n) && !ta;
     const mine = ta || /^(เล่น|ดำน้ำ|ว่ายน้ำ|เลี้ยง).{0,18}(ไหม|มั้ย|ปะ|ป่าว|เปล่า)$|ชอบ|เคย|ถนัด|เป็นไหม|เป็นมั้ย|เล่นไหม|เล่นมั้ย|เวลาว่าง/.test(n);
+    // ถามเรื่องเว็บของต้า หรือเรื่องที่อยู่ในบทเรียน ("?" = เดาจากเรื่องที่เพิ่งคุย ถ้าเป็นประโยคคุยเล่นชัดๆ ไม่นับ)
+    const st = opt.site ? opt.site(raw, S.turns - S.siteAt <= 2) : ''; if (/^(websites|web_link|web_how|web_price|pocket_)/.test(k.id) && k.p > .6 && opt.site) { S.siteAt = S.turns; return web(raw, 'site', { site: 'guide' }); }
+    if (opt.site && (q || /ไม่รู้/.test(n)) && /^(เรา|ผม|ฉัน|กู|หนู|แม่|พ่อ|ลูก|แฟน|น้อง|พี่)?(กำลัง|น่าจะ|จะ)?เป็น(?!ไร|ไง|ยังไง)/.test(n) && String(opt.site(raw.replace(/^(เรา|ผม|ฉัน|กู|หนู|แม่|พ่อ|ลูก|แฟน|น้อง|พี่)/, ''), false)).startsWith('lesson')) return say('medical'); // ให้วินิจฉัยตัวเอง
+    const said = !q && (st.startsWith('lesson') ? !(isTerm(raw, n) || /^[A-Za-z0-9 .\-\/]{2,30}$/.test(raw.trim()) || /อาการ|รักษา|สาเหตุ|วินิจฉัย|ซักประวัติ|ส่งตรวจ|สรุป|คำแนะนำ|ป้องกัน|คือ$/.test(n)) : /พรุ่งนี้|วันนี้|เมื่อวาน|ไม่ทัน|เหนื่อย|เครียด|เบื่อ|ยาก|ตก|ผ่าน|เพิ่ง|กำลัง|จะสอบ|สอบ(?!ถาม)/.test(n) && !/เข้า|ลิงก์|เปิด|โหลด/.test(n)); // เล่าให้ฟังเฉยๆ ไม่ได้ถาม
+    if (st && !said && !(k.id === 'medical' && /^เป็น/.test(n)) && !(k.p > .75 && (st.endsWith('?') ? SMALL.has(k.id) || CLOSE.has(k.id) || PEOPLE.has(k.id) || NAMEY.has(k.id) : false)) && !(k.id === 'medical' && st.startsWith('lesson') && /กินยา|ยาตัวนี้|เรา|ผม|ฉัน|กู|หนู/.test(n))) { S.siteAt = S.turns; return web(raw, 'site', { site: st.replace('?', '') }); }
     // เป็นชื่อเรื่องที่มีในคลังความรู้ หรือเป็นความรู้ทั่วไป: ไปค้น ไม่ใช่ปัดตก
     if (!mine && opt.known && !PLAINWORD.test(n) && opt.known(raw) && !(k.p > .8 && !WORLD.has(k.id) && !TOPIC.has(k.id) && k.id !== 'none')) return web(raw, 'term', { bare: true });
     if (!mine && WORLD.has(k.id) && k.p > .3 && [...n].length > 2) return web(raw, k.id);
@@ -299,7 +308,7 @@ function create(R, opt = {}) {
   return {
     reply, state: S,
     // จัดคำตอบที่ค้นมาให้เป็นบับเบิลเดียว สะกดถูกตามปกติ (ต้าเลือกไว้แบบนี้)
-    fromWeb(text, ask) {
+    fromWeb(text, ask, site) { if (site) S.siteAt = S.turns;
       const L = String(text).replace(/\[\^?\d+(?:,\s*\d+)*\]|【[^】]*】/g, '').replace(/\*\*|__|`/g, '').split('\n').map(x => x.replace(/^\s*(?:[-*•>]|#{1,6}|\d+[.)])\s+/, '').trim()).filter(Boolean).slice(0, 14);
       S.webAt = S.turns; S.webAsk = !!ask || /(ไหม|มั้ย|ไหน|อะไร|ไร|หรอ|\?)(อะ|นะ)?$/.test(L[L.length - 1] || ''); return L.join('\n');
     },

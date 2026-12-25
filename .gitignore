@@ -1,2 +1,7 @@
 _site/
 data/news.json
+server/.dev.vars
+server/.wrangler/
+node_modules/
+out/
+.env

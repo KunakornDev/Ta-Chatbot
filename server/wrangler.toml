@@ -1,0 +1,13 @@
+name = "ta-chatbot"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGINS = "https://kunakorndev.github.io"
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+# ใช้โมเดลเจ้าอื่น: ใส่สองบรรทัดนี้ แล้วสั่ง npx wrangler secret put API_KEY (ห้ามเขียนคีย์ลงไฟล์)
+# API_URL = "https://api.groq.com/openai/v1/chat/completions"
+# API_MODEL = "openai/gpt-oss-120b"

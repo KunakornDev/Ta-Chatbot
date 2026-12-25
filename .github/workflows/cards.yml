@@ -1,0 +1,64 @@
+# เขียนคำตอบเตรียมไว้ล่วงหน้า วันละหลายร้อยเรื่อง ด้วยโมเดลเปิด (Gemma) ที่รันบนเครื่องของ GitHub เอง ไม่ใช้คีย์หรือบัญชีของใคร
+# ครบเป้าแล้วจะไม่ทำอะไรต่อเอง
+name: cards
+on:
+  push:
+    branches: [main]
+    paths: [tools/build-cards.mjs, tools/topics.txt, tools/faq.txt, .github/workflows/cards.yml]
+  schedule:
+    - cron: '23 18 * * *'   # ตีหนึ่งกว่าทุกคืน
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: cards
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'schedule' && '[0,1,2,3]' || '[0,1,2,3,4,5]') }}
+    env:
+      OF: ${{ github.event_name == 'schedule' && 4 || 6 }}
+      MINUTES: ${{ github.event_name == 'schedule' && 210 || 100 }}
+      MODEL: https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/main/gemma-4-26B-A4B-it-UD-Q3_K_M.gguf
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: left
+        run: node tools/build-cards.mjs left >> "$GITHUB_OUTPUT"
+      - name: เปิดโมเดล
+        if: steps.left.outputs.go
+        run: |
+          curl -sfL --retry 4 "$MODEL" -o /tmp/m.gguf
+          docker run -d --name srv -p 8080:8080 -v /tmp:/m ghcr.io/ggml-org/llama.cpp:server -m /m/m.gguf -c 9216 -np 2 -t 4 --host 0.0.0.0 --port 8080 --jinja --reasoning-budget 0
+          for i in $(seq 120); do curl -sf http://127.0.0.1:8080/health > /dev/null && exit 0; sleep 3; done; docker logs srv | tail -20; exit 1
+      - name: เขียนคำตอบ
+        if: steps.left.outputs.go
+        run: node tools/build-cards.mjs write ${{ matrix.shard }} "$OF" "$MINUTES"
+      - uses: actions/upload-artifact@v4
+        if: steps.left.outputs.go
+        with: { name: 'cards-${{ matrix.shard }}', path: out, retention-days: 3 }
+  save:
+    needs: write
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { path: got, pattern: 'cards-*', merge-multiple: true }
+        continue-on-error: true
+      - run: |
+          [ -d got ] || exit 0
+          node tools/build-cards.mjs merge got
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/cards && { git diff --cached --quiet || { git commit -q -m 'เพิ่มคำตอบที่เตรียมไว้' && git pull -q --rebase && git push -q && gh workflow run site.yml --ref main; }; }
+        env: { GH_TOKEN: '${{ github.token }}' }

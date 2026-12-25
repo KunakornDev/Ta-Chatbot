@@ -1,85 +1,42 @@
-# เอาเว็บขึ้น GitHub Pages พร้อมข่าวล่าสุด แล้วค่อยดึงคลังความรู้มาเก็บในเว็บ
+# ทดสอบ แล้วเอาเว็บขึ้น GitHub Pages พร้อมข่าวและบทเรียนล่าสุด
 name: site
 on:
   push:
     branches: [main]
   schedule:
     - cron: '17 */4 * * *'   # ข่าวใหม่ทุก 4 ชั่วโมง
-    - cron: '43 19 1 * *'    # คลังความรู้เดือนละครั้ง
   workflow_dispatch:
-    inputs:
-      know:
-        description: ดึงคลังความรู้ใหม่ทั้งหมด
-        type: boolean
-        default: false
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
+concurrency:
+  group: pages
 jobs:
   site:
     runs-on: ubuntu-latest
-    concurrency:
-      group: pages
     timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
+        with: { ref: main }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+        with: { node-version: 22 }
+      - name: ทดสอบ (ไม่ผ่าน = ไม่ขึ้นเว็บ)
+        run: node --test tests/unit.test.mjs
       - name: ข่าวล่าสุด
         run: node tools/build-data.mjs news || echo 'ดึงข่าวไม่ได้รอบนี้ เว็บยังค้นข่าวสดเองได้'
-      - run: mkdir -p data _site && cp -r *.html *.js *.json data _site/
+      - name: อ่านบทเรียนล่าสุดจากเว็บของต้าเอง
+        run: |
+          for r in PocketMEQ PocketOSCE PocketSx PocketSabiston Rubik; do git clone -q --depth 1 "https://github.com/KunakornDev/$r" "/tmp/sites/$r" || true; done
+          node tools/build-site.mjs /tmp/sites || { echo 'อ่านไม่ได้รอบนี้ ใช้ชุดเดิม'; git checkout -- data/site; }
+      - name: รวมไฟล์
+        run: |
+          mkdir _site && cp -r *.html *.js *.css model.json ai vendor data _site/
+          sed -i "s/v=dev/v=${GITHUB_SHA::8}/g" _site/index.html _site/chat.js
       - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
+        with: { path: _site }
       - id: pages
         uses: actions/deploy-pages@v4
-  know:
-    needs: site
-    concurrency:
-      group: site
-    if: ${{ !cancelled() }}   # ดึงคลังความรู้ได้แม้ยังไม่ได้เปิด Pages
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    environment:
-      name: github-pages
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - id: need
-        env:
-          ASKED: ${{ github.event.schedule == '43 19 1 * *' || inputs.know }}
-        run: |
-          v=$(grep -o 'KNOW_VERSION = [0-9]*' tools/build-data.mjs | tr -dc 0-9)
-          if [ "$ASKED" = true ] || ! grep -q "\"v\":$v," data/know/meta.json 2>/dev/null; then echo go=1 >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/setup-node@v4
-        if: steps.need.outputs.go
-        with:
-          node-version: 22
-      - name: ดึงคลังความรู้จาก Wikipedia
-        if: steps.need.outputs.go
-        run: |
-          node tools/build-data.mjs know
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/know
-          git diff --cached --quiet || { git commit -q -m 'อัปเดตคลังความรู้' && git pull -q --rebase && git push -q; }
-          node tools/build-data.mjs news || true
-          mkdir -p _site && cp -r *.html *.js *.json data _site/
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.need.outputs.go
-        with:
-          name: know
-          path: _site
-      - uses: actions/deploy-pages@v4
-        if: steps.need.outputs.go
-        continue-on-error: true
-        with:
-          artifact_name: know
