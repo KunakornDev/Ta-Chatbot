@@ -41,6 +41,7 @@ jobs:
         uses: actions/deploy-pages@v4
   know:
     needs: site
+    if: ${{ !cancelled() }}   # ดึงคลังความรู้ได้แม้ยังไม่ได้เปิด Pages
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment:
@@ -71,5 +72,6 @@ jobs:
           path: _site
       - uses: actions/deploy-pages@v4
         if: steps.need.outputs.go
+        continue-on-error: true
         with:
           artifact_name: know
