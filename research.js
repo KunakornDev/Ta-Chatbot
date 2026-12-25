@@ -87,7 +87,7 @@ function know() { // ดัชนีชื่อเรื่อง โหลด�
     L.forEach((x, i) => [x.t, x.e, x.e.replace(/ \(.*\)$/, ''), x.t.replace(/ \(.*\)$/, ''), ...x.a].forEach((k, j) => { k = nk(k); if (k && (!M.has(k) || (j === 0 && nk(L[M.get(k)].t) !== k))) M.set(k, i); })); return K = { L, M, keys: [...M.keys()] };
   })().catch(() => { KP = null; return null; });
 }
-async function text(i) { const B = root.TA_KNOW; if (B) return B.text[i]; const n = Math.floor(i / 100); if (!KT.has(n)) KT.set(n, local(DIR + 'know/' + n + '.json').then(r => r.json()).catch(() => { KT.delete(n); return null; })); const P = await KT.get(n); return P && P[i % 100]; }
+async function text(i) { if (K && K.L[i] && K.L[i].extra) return null; const B = root.TA_KNOW; if (B) return B.text[i]; const n = Math.floor(i / 100); if (!KT.has(n)) KT.set(n, local(DIR + 'know/' + n + '.json').then(r => r.json()).catch(() => { KT.delete(n); return null; })); const P = await KT.get(n); return P && P[i % 100]; }
 async function stored(ph) { // ตรงเป๊ะ > มีคำนั้นอยู่ในชื่อ > สะกดใกล้กัน
   const D = await know(); if (!D || !ph.length) return []; const all = nk(ph.join('')), hit = new Map(), put = (i, v) => { if ((hit.get(i) || 0) < v) hit.set(i, v); };
   if (D.M.has(all)) put(D.M.get(all), 3);
@@ -286,5 +286,12 @@ async function answer(raw, id) {
 async function ask(raw, id) { const a = await answer(raw, id).catch(e => { if (NET.bad && !NET.ok) throw new Error('blocked'); throw e; }); if (a.miss && NET.bad && !NET.ok) throw new Error('blocked'); return a; } // ออกเน็ตไม่ได้เลย ห้ามบอกว่าหาไม่เจอ
 async function headlines(q) { const ph = phrases(q); let L = await news(ph.join(' ') || 'ไทย', 14).catch(() => []); if (L.length < 3) L = L.concat(await news(ph.slice(0, 2).join(' ') || 'ไทย', 60).catch(() => [])); return pickNews(L, ph, 8).map(x => ({ t: head(x.t), s: x.s, u: x.u, day: day(x.d) })); }
 const knownNow = s => !!(K && K.M.has(nk(clean(s).replace(/\s*(คือ|คืออะไร|คือไร|หน่อย|อะ|นะ|ครับ|คับ|ค่ะ|คะ)$/g, ''))));
-root.Research = { direct, headlines, known: knownNow, forget() { C = null; }, answer: ask, warm: () => { know(); }, stored, phrases, chunks, choose, head, pickNews, toTranslate, subj, FACTS, reset() { C = null; }, ctx: () => C };
+/* หาชื่อเรื่องที่มีในคลังซึ่งอยู่ในประโยค ยาวสุดก่อน เริ่มและจบตรงขอบคำ */
+function find(raw) {
+  if (!K) return []; const q = clean(raw).toLowerCase(), cut = new Set([0, q.length]); if (SEG) for (const x of SEG.segment(q)) { cut.add(x.index); cut.add(x.index + x.segment.length); } const B = [...cut].sort((a, b) => a - b), L = [];
+  for (let i = 0; i < B.length; i++) for (let j = Math.min(B.length - 1, i + 14); j > i; j--) { const w = q.slice(B[i], B[j]).trim(), k = nk(w); if ([...k].length < 2 || (/^[a-z]/.test(k) && k.length < 3) || !K.M.has(k) || STOP.has(w)) continue; const t = K.L[K.M.get(k)].t; if (/^\d+$/.test(k)) continue; L.push({ w, t, i: K.M.get(k), at: B[i] }); break; }
+  return L.sort((a, b) => nk(b.w).length - nk(a.w).length || a.at - b.at);
+}
+function extend(L, F) { if (!K) return; for (const [t, a] of L) { if (K.M.has(nk(t)) && K.L[K.M.get(nk(t))].t === t) continue; const i = K.L.push({ t, e: a[0] || '', a: a.slice(1), extra: 1 }) - 1; for (const k of [t, ...a].map(nk)) if (k && (k === nk(t) || !K.M.has(k))) { if (!K.M.has(k)) K.keys.push(k); K.M.set(k, i); } } for (const k in F || {}) { const i = K.M.get(nk(F[k])); if (i != null) K.M.set(nk(k), i); } } // ชื่อเรื่องที่มีคำตอบเตรียมไว้ แต่ไม่มีในคลัง
+root.Research = { find, extend, ready: know, direct, headlines, known: knownNow, forget() { C = null; }, answer: ask, warm: () => { know(); }, stored, phrases, chunks, choose, head, pickNews, toTranslate, subj, FACTS, reset() { C = null; }, ctx: () => C };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

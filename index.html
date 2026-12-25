@@ -2,230 +2,52 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ta</title>
 <meta name="robots" content="noindex">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#9fb9d3,#17212c);--bar:light-dark(#fff,#0f1720);--ink:light-dark(#111b24,#eaf0f5);--soft:light-dark(#3c5166,#9db0c1);--in:light-dark(#fff,#2c3946);--out:light-dark(#a9e58a,#3f7f35);--outk:light-dark(#10240a,#fff);
---line:light-dark(#dde4ea,#273441);--fill:light-dark(#f0f3f6,#1d2833);--go:light-dark(#2f7d22,#7fd069);--red:light-dark(#b3261e,#ff9a90)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Sukhumvit Set","Noto Sans Thai",Roboto,"Segoe UI",Thonburi,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
-button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;min-height:44px}
-:focus-visible{outline:2px solid var(--go);outline-offset:2px}
-.col{width:100%;max-width:760px;margin-inline:auto}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-header{flex:none;background:var(--bar);border-bottom:1px solid var(--line)}
-header .col{display:flex;align-items:center;min-height:52px;padding:0 16px}
-h1{margin:0;font-size:18px;font-weight:700;line-height:1.2}
-#own{font-weight:700;min-width:44px;text-align:start}
-
-#sea{flex:1;overflow-y:auto;overscroll-behavior:contain}
-#log{padding:12px 10px 16px}
-.day{width:fit-content;margin:4px auto 10px;padding:2px 12px;border-radius:12px;background:light-dark(#6d879f,#2a3743);color:#fff;font-size:13px}
-.m{display:flex;align-items:flex-end;gap:6px;margin-top:4px}
-.m.bot{margin-top:7px}.m.first{margin-top:14px}
-.m.me{justify-content:flex-end}
-.av{width:36px;height:36px;border-radius:50%;flex:none;align-self:flex-start;overflow:hidden;background:light-dark(#dfe6ec,#3a4855)}.av svg{display:block}.m:not(.first) .av{visibility:hidden;height:0}
-.b{max-width:min(72%,460px);padding:8px 13px;border-radius:18px;background:var(--in);overflow-wrap:anywhere;white-space:pre-wrap}
-.c{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:min(74%,470px)}.c .b{max-width:100%}
-.who{font-size:13px;line-height:1.35;font-weight:600;color:light-dark(#2e4356,#b4c4d2);padding-inline-start:4px}
-.bot .b:not(.ty){position:relative;overflow:hidden;min-width:112px;min-height:42px}
-.bot .b:not(.ty)::after{content:"";position:absolute;inset:0;pointer-events:none;background:currentColor;opacity:.17;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='124' height='48'%3E%3Ctext x='62' y='29' text-anchor='middle' transform='rotate(-14 62 24)' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='14'%3ETa chatbot%3C/text%3E%3C/svg%3E") center/124px 48px repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='124' height='48'%3E%3Ctext x='62' y='29' text-anchor='middle' transform='rotate(-14 62 24)' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='14'%3ETa chatbot%3C/text%3E%3C/svg%3E") center/124px 48px repeat}
-.me .b{background:var(--out);color:var(--outk)}
-.first.bot .b{border-start-start-radius:5px}.first.me .b{border-start-end-radius:5px}
-.me .b.em{background:none;padding:0}.b.em{font-size:42px;line-height:1.25}
-.b a{color:inherit}.b .from{font-size:14px;line-height:1.5;margin-top:5px;color:var(--soft);position:relative;z-index:1}.b .from a{padding:4px 0}.b .src{display:block;font-size:14px;line-height:1.4;padding:5px 0;position:relative;z-index:1}
-time{flex:none;font-size:13px;line-height:1.3;color:light-dark(#2e4356,#9db0c1)}
-.me time{order:-1}
-.ty{display:flex;gap:4px;padding:13px 14px}.ty i{width:7px;height:7px;border-radius:50%;background:var(--soft);animation:ty 1s infinite}.ty i:nth-child(2){animation-delay:.15s}.ty i:nth-child(3){animation-delay:.3s}
-@keyframes ty{0%,60%,100%{opacity:.35}30%{opacity:1}}
-
-footer{flex:none;background:var(--bar);border-top:1px solid var(--line)}
-#f{display:flex;gap:6px;align-items:flex-end;padding:7px 8px 8px 12px}
-#t{flex:1;resize:none;min-height:42px;max-height:128px;padding:9px 15px;border-radius:21px;border:0;background:var(--fill);line-height:1.5}
-#t:focus-visible{outline:0}#t::placeholder{color:var(--soft)}
-#s{flex:none;width:44px;height:44px;border-radius:50%;color:var(--go);display:grid;place-items:center}#s:disabled{color:var(--soft);opacity:.55;cursor:default}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#111b24;color:#fff;padding:9px 16px;border-radius:12px;z-index:9;max-width:90vw}
-</style>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0f1720" media="(prefers-color-scheme:dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%233f7f35'/%3E%3Cpath d='M9 11h18v4h-7v12h-4V15H9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=dev">
 </head>
 <body>
-<header><div class="col"><h1><span id="nm">Ta</span><button id="own" type="button" hidden aria-label="Ta เปิดหน้าสอนบอท">Ta</button></h1></div></header>
-<main id="sea" tabindex="-1"><div id="log" class="col" role="log" aria-live="polite" aria-label="แชทกับ Ta"></div></main>
-<footer><form id="f" class="col"><textarea id="t" rows="1" maxlength="600" placeholder="ข้อความ" aria-label="ข้อความ"></textarea>
-<button id="s" type="submit" aria-label="ส่ง" disabled><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21.6 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z"/></svg></button></form></footer>
+<aside id="side" aria-label="แชททั้งหมด">
+  <div class="sh"><b>แชท</b><button id="sclose" class="ic" type="button" aria-label="ปิดรายการแชท"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button id="snew" class="line" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>แชทใหม่</button>
+  <div id="chats"></div>
+  <button id="sset" class="line" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>ตั้งค่า</button>
+</aside>
+<div id="shade" hidden></div>
+<div id="room">
+  <header><h1>Ta</h1>
+    <button id="hnew" class="ic" type="button" aria-label="แชทใหม่"><svg viewBox="0 0 24 24"><path d="M12 20h8M4 20l1-4L16 5l3 3L8 19z"/></svg></button>
+    <button id="hmenu" class="ic" type="button" aria-label="แชททั้งหมดและตั้งค่า"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+  <main id="sea" tabindex="-1"><div id="log" class="col" role="log" aria-live="polite" aria-label="แชทกับ Ta"></div></main>
+  <footer><form id="f" class="col"><textarea id="t" rows="1" maxlength="8000" placeholder="ข้อความ" aria-label="ข้อความ"></textarea>
+  <button id="s" type="submit" aria-label="ส่ง" disabled><svg class="go" viewBox="0 0 24 24"><path d="M3.4 20.4 21.6 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z"/></svg><svg class="st" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button></form></footer>
+</div>
 <div id="toast" role="status" hidden></div>
 
-<style>
-dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92dvh;background:var(--bar);color:var(--ink);border-radius:18px 18px 0 0;overflow:auto;overscroll-behavior:contain}
-@media(min-width:700px){dialog{margin:auto;border-radius:18px}}
-dialog::backdrop{background:#0009}
-.dh{position:sticky;top:0;background:var(--bar);display:flex;align-items:center;padding:8px 8px 4px 20px;z-index:1}.dh h2{flex:1;font-size:20px;margin:0}.dh button{width:44px}
-.db{padding:0 20px 28px}.db p{margin:0 0 12px}.db h3{font-size:17px;margin:24px 0 4px}
-.pri{background:light-dark(#2f7d22,#3f7f35);color:#fff;font-weight:600;padding:0 20px;border-radius:12px}.sec{background:var(--fill);font-weight:600;padding:0 16px;border-radius:12px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.db label{display:block;font-weight:600;margin:12px 0 4px}.db small{display:block;font-size:14px;color:var(--soft);margin-top:4px}
-.db textarea{width:100%;min-height:74px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--fill);resize:vertical}
-.it{border-top:1px solid var(--line)}.it>button{display:flex;width:100%;gap:12px;align-items:center;text-align:start;padding:10px 0}.it>button b{flex:1;font-weight:500}.it>button span{flex:0 1 46%;text-align:end;font-size:15px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it.on>button span{color:var(--ink);font-weight:600}
-.ed{padding:0 0 14px}
-</style>
-<dialog id="teach" aria-labelledby="th"><div class="dh"><h2 id="th">สอนบอท</h2><button type="button" data-x aria-label="ปิด">✕</button></div><div class="db">
-  <p>คนที่เปิดลิงก์นี้ได้จะเห็นคำตอบที่สอนไว้ อย่าใส่เบอร์ ที่อยู่ หรือเรื่องที่ไม่อยากให้คนอื่นรู้</p>
-  <div id="missBox" hidden><h3>บอทเพิ่งตอบไม่ได้</h3><div id="miss"></div></div>
-  <h3>เรื่องที่คนชอบถาม</h3><div id="slots"></div>
-  <h3 id="mh">สอนประโยคใหม่</h3>
-  <label for="tq">ถ้ามีคนพิมพ์ว่า</label><textarea id="tq" placeholder="เช่น ชอบแมวส้มไหม"></textarea><small>ใส่หลายแบบได้ ขึ้นบรรทัดใหม่ต่อหนึ่งแบบ ประโยคใกล้เคียงบอทจับเอง</small>
-  <label for="ta">ให้ตอบว่า</label><textarea id="ta" placeholder="พิมพ์แบบที่ต้าพิมพ์จริงเลย"></textarea><small>หนึ่งบรรทัดคือหนึ่งบับเบิล</small>
-  <div class="row"><button id="tsave" class="pri" type="button">บันทึก</button><button id="tcancel" class="sec" type="button" hidden>ยกเลิกการแก้</button></div>
-  <h3>ที่สอนไว้แล้ว</h3><div id="list"></div>
-  <h3>แชทในเครื่องนี้</h3><div class="row"><button id="reset" class="sec" type="button">ล้างแชทแล้วเริ่มใหม่</button></div>
+<dialog id="set" aria-labelledby="seth"><div class="dh"><h2 id="seth">ตั้งค่า</h2><button type="button" data-x class="ic" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="db">
+  <h3>สมองที่ใช้แต่งคำตอบ</h3><div id="brains"></div>
+  <h3>เรื่องที่ให้จำไว้</h3><p class="soft">พิมพ์ในแชทว่า จำไว้ว่า แล้วตามด้วยเรื่องนั้น</p><ul id="facts"></ul>
+  <h3>ข้อมูลในเครื่องนี้</h3><p class="soft">แชท ความจำ และคีย์ เก็บในเบราว์เซอร์นี้เท่านั้น ต้าไม่เห็น</p><div class="row"><button id="wipe" class="sec" type="button">ลบแชทและความจำทั้งหมด</button></div>
 </div></dialog>
 
-<script src="engine.js?v=8ce3bacf"></script>
-<script src="replies.js?v=8ce3bacf"></script>
-<script src="research.js?v=8ce3bacf"></script>
-<script src="brain.js?v=8ce3bacf"></script>
-<script>
-{
-const $ = id => document.getElementById(id), R = TA_REPLIES, wait = ms => new Promise(r => setTimeout(r, ms)), KEY = 'tachat.v1';
-const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-const AV = '<svg viewBox="0 0 36 36" width="36" height="36"><circle cx="18" cy="14" r="6.5" fill="#8fa3b5"/><path d="M5 36c0-8 6-12.5 13-12.5S31 28 31 36z" fill="#8fa3b5"/></svg>';
-
-/* ---------- แชท ---------- */
-let bot, ready = false, msgs = [], n = 0, owner = false, db = null, docs = [], editId = '', openSlot = '', gen = 0, saveT = 0, careAt = 0;
-const log = $('log'), sea = $('sea'), t = $('t');
-const isEmo = s => /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f){1,8}$/u.test(s) && !/\d/.test(s);
-const snap = () => ({ msgs: msgs.slice(-160), n, name: bot ? bot.state.name : '', care: bot ? bot.state.care : 0, careAt, asked: bot ? !!bot.state.asked : false, mem: bot ? bot.state.mem : {}, draft: t.value, tq: $('tq').value, ta: $('ta').value });
-function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {} }, 200); }
-function toast(x) { const o = $('toast'); o.textContent = x; o.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => o.hidden = true, 2600); }
-const down = () => { sea.scrollTop = sea.scrollHeight; };
-const hm = ts => { const d = new Date(ts); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
-const dayOf = ts => { const d = new Date(ts), a = new Date(); const k = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return k === 0 ? 'วันนี้' : k === 1 ? 'เมื่อวาน' : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }); };
-let lastW = '', lastDay = '';
-function shell(w) { const r = el('div', 'm ' + w + (w !== lastW ? ' first' : '')); if (w === 'bot') { const a = el('div', 'av'); a.innerHTML = AV; a.setAttribute('aria-hidden', 'true'); r.append(a); } return r; }
-function body(r, b) { if (r.classList.contains('bot')) { const c = el('div', 'c'); c.append(el('div', 'who', 'Ta chatbot'), b); r.append(c); } else r.append(b); }
-function draw(m) {
-  if (m.meet) return;
-  if (m.at && dayOf(m.at) !== lastDay) { lastDay = dayOf(m.at); log.append(el('div', 'day', lastDay)); lastW = ''; }
-  const r = shell(m.w), b = el('div', 'b' + (isEmo(m.t) ? ' em' : ''));
-  if (m.w === 'bot') m.t.split(/(https:\/\/[^\s]+|1323|1669|\b191\b)/).forEach(p => { const u = /^https:/.test(p); if (u || (/^(1323|1669|191)$/.test(p) && /โทร|สายด่วน|1323/.test(m.t))) { const a = el('a', '', p); a.href = u ? p : 'tel:' + p; if (u) { a.target = '_blank'; a.rel = 'noopener'; } b.append(a); } else b.append(p); });
-  else b.textContent = m.t;
-  const link = (x, c) => { const a = el('a', c || '', x.t); a.href = x.u; a.target = '_blank'; a.rel = 'noopener'; return a; }, ok = x => x && /^https?:\/\//.test(x.u);
-  if (Array.isArray(m.src)) { const L = m.src.filter(ok); if (m.t === 'ที่มา') L.forEach(x => b.append(link(x, 'src'))); else if (L.length) { const p = el('div', 'from', 'เอามาจาก '); L.forEach((x, i) => { if (i) p.append(i === L.length - 1 ? ' กับ ' : ', '); p.append(link(x)); }); p.append(' นะ'); b.append(p); } }
-  if (ok(m.go)) { const p = el('div', 'from'); p.append(link(m.go)); b.append(p); }
-  body(r, b); if (m.at) r.append(el('time', '', hm(m.at))); log.append(r); lastW = m.w;
-}
-function add(m) { m.at = Date.now(); msgs.push(m); draw(m); down(); persist(); }
-const queue = []; let busy = false, dots = null, ctl = null;
-function typing(on) { if (dots) { dots.remove(); dots = null; } if (on) { dots = shell('bot'); const b = el('div', 'b ty'); b.append(el('i'), el('i'), el('i')); body(dots, b); dots.setAttribute('aria-hidden', 'true'); log.append(dots); down(); } }
-const pace = x => matchMedia('(prefers-reduced-motion:reduce)').matches ? 60 : 260 + Math.min(1100, [...x].length * 32) * (.7 + Math.random() * .5);
-async function speak(list, my, extra) { for (let i = 0; i < list.length; i++) { typing(true); await wait(pace(list[i])); if (my !== gen) return false; typing(false); add({ w: 'bot', t: list[i], ...(i === list.length - 1 ? extra : {}) }); } return true; }
-
-/* ---------- ค้นเน็ตแล้วตอบบับเบิลเดียว พร้อมบอกว่าเอามาจากไหน ---------- */
-const siteName = u => { try { const h = new URL(u).hostname.replace(/^(www|m|amp)\./, ''); return /wikipedia\.org$/.test(h) ? 'Wikipedia' : h; } catch (e) { return ''; } };
-async function smallTalk(r, my) { // ประโยคที่โมเดลเล็กไม่เข้าใจ ให้ตัวเรียบเรียงช่วย ถ้าใช้ไม่ได้ค่อยตอบแบบเดิม
-  typing(true); const t = await Brain.chat(r.q, talkLog()).catch(() => null); if (my !== gen) return; typing(false);
-  if (t === 'SEARCH') return search({ web: true, q: r.q, id: 'none' }, my); return speak(t ? [t] : r.bubbles, my, {});
-}
-const talkLog = () => msgs.filter(m => m.t).slice(-9, -1).map(m => ({ w: m.w, t: m.t }));
-async function search(r, my) {
-  if (r.pre) { if (!await speak([r.pre], my, {})) return; }
-  typing(true); ctl = new AbortController();
-  const slow = setTimeout(() => { if (my !== gen || !ctl) return; if (r.pre) return; typing(false); add({ w: 'bot', t: R.slow }); typing(true); }, 4000);
-  const a = await find(r, ctl.signal); clearTimeout(slow); ctl = null; if (my !== gen) return; typing(false);
-  if (a.fail) return speak(R.webFail[a.fail] || R.webFail.other, my, { q: r.q, ...(a.go ? { go: a.go } : {}) });
-  if (r.bare && a.miss) return speak([R.termMiss], my, { q: r.q, ...(a.go ? { go: a.go } : {}) });
-  const text = bot.fromWeb(a.text, a.ask); if (!text) return speak(R.webFail.other, my, { q: r.q });
-  const seen = new Set(), src = (a.src || []).filter(s => s && /^https?:\/\//.test(s.u)).map(s => ({ u: String(s.u), t: String(s.t || siteName(s.u)).slice(0, 60) })).filter(s => !seen.has(s.t) && seen.add(s.t)).slice(0, 3);
-  add({ w: 'bot', t: text, ...(src.length && !a.miss ? { src } : {}), ...(a.miss ? { q: r.q } : {}), ...(a.go ? { go: a.go } : {}) });
-  if (a.unsourced) await speak(['อันนี้ไม่มีที่มานะ เช็กอีกทีด้วย'], my, {});
-}
-/* ค้นตรงจาก Wikipedia ข่าว อากาศ ค่าเงิน ในเครื่องของคนที่แชท ไม่ใช้ AI และไม่ต้องล็อกอิน */
-const getSample = () => null;
-async function find(r, signal) {
-  const stop = new Promise(ok => signal.addEventListener('abort', () => ok({ fail: 'cancelled' })));
-  const old = a => ({ text: a.lines.join('\n'), src: a.src, miss: a.miss, go: a.go, ask: a.ask });
-  const work = (async () => {
-    const d = await Research.direct(r.q, r.id).catch(() => null); if (d) return old(d); // อากาศ เงิน ทอง แปล: ตัวเลขตรงจากแหล่ง
-    if (!bot.state.care) { const b = await Brain.answer(r.q, r.id, talkLog()).catch(() => null); if (b) { Research.forget(); return b; } }
-    return old(await Research.answer(r.q, r.id));
-  })().catch(e => ({ fail: navigator.onLine === false ? 'offline' : e.message === 'blocked' ? 'blocked' : 'other', go: { t: 'ลองค้นต่อใน Google', u: 'https://www.google.com/search?q=' + encodeURIComponent(r.q) } }));
-  return Promise.race([work, stop]);
-}
-
-async function pump() {
-  if (busy) return; busy = true; const my = gen;
-  while (queue.length && my === gen) { const j = queue.shift(), r = bot.reply(j.t);
-    if (bot.state.care && !careAt) careAt = Date.now();
-    if (r.web) await search(r, my); else if (r.chat && window.Brain && !bot.state.care) await smallTalk(r, my); else if (!r.silent) await speak(r.bubbles, my, r.unknown && r.q ? { q: r.q, ...(r.slot ? { slot: r.slot } : {}) } : {});
-    if (my !== gen) break; n++;
-  }
-  if (my === gen) { busy = false; if (queue.length) pump(); }
-}
-function send(x) { x = x.trim(); if (!x) return; if (/^(ล้างแชท|clear chat)$/i.test(x)) return reset(); add({ w: 'me', t: x }); if (ctl && /^(ไม่ต้อง|พอ|หยุด|ช่างมัน|ยกเลิก|stop|cancel)/i.test(x)) return ctl.abort(); queue.push({ t: x }); if (ready) pump(); }
-$('f').onsubmit = e => { e.preventDefault(); send(t.value); t.value = ''; grow(); t.focus(); persist(); };
-function grow() { t.style.height = 'auto'; t.style.height = Math.min(128, t.scrollHeight) + 'px'; $('s').disabled = !t.value.trim(); }
-t.oninput = () => { grow(); persist(); };
-t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('f').requestSubmit(); } };
-function reset() { gen++; queue.length = 0; if (ctl) ctl.abort(); typing(false); busy = false; msgs = []; n = 0; Research.reset(); Brain.reset(); careAt = 0; lastW = lastDay = ''; log.textContent = ''; newBot({}); persist(); }
-$('reset').onclick = () => { $('teach').close(); reset(); };
-
-/* ---------- สอนบอท: เจ้าของแตะชื่อ Ta ---------- */
-const D = $('teach'); D.querySelector('[data-x]').onclick = () => D.close(); D.onclick = e => { if (e.target === D) D.close(); };
-$('own').onclick = () => { renderTeach(); D.showModal(); };
-function openTeach(o) {
-  if (o.slot) { const it = $('slots').querySelector('[data-s="' + o.slot + '"]'); if (it && openSlot !== o.slot) it.firstElementChild.click(); it && it.scrollIntoView({ block: 'center' }); }
-  else { editId = ''; $('tcancel').hidden = true; $('tq').value = o.q; $('ta').value = ''; $('mh').scrollIntoView(); $('ta').focus(); }
-}
-function renderMiss() {
-  const seen = new Set(), a = msgs.filter(m => m.q && !(m.slot ? docs.some(d => d.slot === m.slot) : docs.some(d => d.q.split('\n').includes(m.q))) && !seen.has(m.slot || m.q) && seen.add(m.slot || m.q)).slice(-6).reverse();
-  $('missBox').hidden = !a.length; $('miss').textContent = ''; for (const m of a) { const it = el('div', 'it'), b = el('button'); b.type = 'button'; b.append(el('b', '', m.q), el('span', '', 'สอน')); b.onclick = () => openTeach(m); it.append(b); $('miss').append(it); }
-}
-const put = async (id, body) => { try { await db.doc('taught/' + id).set({ slot: '', q: '', ...body, t: Date.now() }); toast('บันทึกแล้ว บอทจำได้ทันที'); return true; } catch (e) { toast('บันทึกไม่ได้ ลองใหม่อีกที'); return false; } };
-const del = async id => { try { await db.doc('taught/' + id).delete(); toast('ลบแล้ว'); } catch (e) { toast('ลบไม่ได้ ลองใหม่อีกที'); } };
-function slotEditor(k, box) {
-  const cur = docs.find(d => d.slot === k), ed = el('div', 'ed'), a = el('textarea'); a.id = 'sl-' + k; a.setAttribute('aria-label', 'คำตอบของ ' + R.slots[k].q); a.value = cur ? cur.a : ''; a.placeholder = 'พิมพ์คำตอบ หนึ่งบรรทัดคือหนึ่งบับเบิล';
-  const r = el('div', 'row'), ok = el('button', 'pri', 'บันทึก'); ok.type = 'button'; ok.onclick = async () => { if (!a.value.trim()) return toast('ยังไม่ได้พิมพ์คำตอบ'); ok.disabled = true; if (await put('slot-' + k, { slot: k, a: a.value.trim() })) { openSlot = ''; ed.remove(); } ok.disabled = false; }; r.append(ok);
-  if (cur) { const x = el('button', 'sec', 'ลบคำตอบ'); x.type = 'button'; x.onclick = async () => { await del(cur.id); openSlot = ''; ed.remove(); }; r.append(x); }
-  ed.append(a, r); box.append(ed); a.focus();
-}
-function renderTeach() {
-  renderMiss();
-  const S = $('slots'); if (!S.children.length) for (const k in R.slots) { const it = el('div', 'it'); it.dataset.s = k; const b = el('button'); b.type = 'button'; b.append(el('b', '', R.slots[k].q), el('span')); b.onclick = () => { S.querySelectorAll('.ed').forEach(e => e.remove()); openSlot = openSlot === k ? '' : k; if (openSlot) slotEditor(k, it); }; it.append(b); S.append(it); }
-  for (const it of S.children) { const d = docs.find(d => d.slot === it.dataset.s); it.classList.toggle('on', !!d); it.querySelector('span').textContent = d ? d.a.split('\n').join(' ') : 'ยังไม่ได้สอน'; }
-  const L = $('list'); L.textContent = ''; const own = docs.filter(d => !d.slot).sort((a, b) => b.t - a.t);
-  if (!own.length) L.append(el('p', '', 'ยังไม่มี ลองสอนประโยคแรกด้านบนได้เลย'));
-  for (const d of own) { const it = el('div', 'it on'), b = el('button'); b.type = 'button'; b.append(el('b', '', d.q.split('\n')[0]), el('span', '', d.a.split('\n').join(' '))); b.setAttribute('aria-label', 'แก้คำตอบของ ' + d.q.split('\n')[0]);
-    b.onclick = () => { editId = d.id; $('tq').value = d.q; $('ta').value = d.a; $('tcancel').hidden = false; $('mh').scrollIntoView(); };
-    const x = el('button', 'sec', 'ลบ'); x.type = 'button'; x.onclick = () => { if (x.dataset.c) del(d.id); else { x.dataset.c = 1; x.textContent = 'แตะอีกครั้งเพื่อลบ'; setTimeout(() => { x.textContent = 'ลบ'; delete x.dataset.c; }, 3000); } };
-    const w = el('div', 'row'); w.style.margin = '0 0 10px'; w.append(x); it.append(b, w); L.append(it); }
-}
-const clearForm = () => { editId = ''; $('tq').value = $('ta').value = ''; $('tcancel').hidden = true; persist(); };
-$('tcancel').onclick = clearForm; $('tq').oninput = $('ta').oninput = persist;
-$('tsave').onclick = async () => { const q = $('tq').value.trim(), a = $('ta').value.trim(); if (!q || !a) return toast('ใส่ทั้งประโยคและคำตอบก่อน'); $('tsave').disabled = true; if (await put(editId || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { q, a })) clearForm(); $('tsave').disabled = false; };
-
-
-/* ---------- เริ่ม ---------- */
-function newBot(s) { bot = TaBot.create(R, { known: s => !!(window.Research && Research.known && Research.known(s)), name: s.name || '', mem: s.mem && typeof s.mem === 'object' ? s.mem : {} }); bot.state.care = s.care && Date.now() - (s.careAt || 0) < 864e5 ? s.care : 0; careAt = bot.state.care ? s.careAt : 0; bot.state.asked = !!s.asked; bot.teach(docs); }
-async function brain() { for (let i = 0; i < 3; i++) { try { const r = await fetch('model.json?v=8ce3bacf'); if (!r.ok) throw 0; TaBot.load(await r.json()); Research.warm(); ready = true; pump(); return; } catch (e) { await wait(900 * (i + 1)); } } toast('โหลดบอทไม่ขึ้น ลองเปิดหน้านี้ใหม่'); }
-async function shared() {
-  if (!window.claude || !claude.use) return;
-  const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]); db = d; owner = !!(u && await u.isOwner());
-  if (!db) return;
-  $('own').hidden = !owner; $('nm').hidden = owner;
-  db.collection('taught').onSnapshot(s => { docs = s.docs.map(x => { const v = x.data() || {}; return { id: x.id, slot: String(v.slot || ''), q: String(v.q || ''), a: String(v.a || ''), t: +v.t || 0 }; }).filter(x => x.a); bot.teach(docs); if (D.open) renderTeach(); }, () => {});
-}
-function start(h) {
-  let s = h && h.msgs ? h : null; if (!s) try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} s = s || {};
-  msgs = Array.isArray(s.msgs) ? s.msgs.filter(m => m && typeof m.t === 'string') : []; const f = msgs.findIndex(m => m.w === 'me'); msgs = f < 0 ? [] : msgs.slice(f); n = +s.n || 0; newBot(s);
-  msgs.forEach(draw); t.value = s.draft || ''; $('tq').value = s.tq || ''; $('ta').value = s.ta || ''; grow();
-  down();
-  window.claude?.hot?.snapshot?.(snap); brain(); shared(); getSample();
-}
-window.claude?.hot?.ready ? claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-}
-</script>
+<script src="config.js?v=dev"></script>
+<script src="engine.js?v=dev"></script>
+<script src="replies.js?v=dev"></script>
+<script src="guide.js?v=dev"></script>
+<script src="mysite.js?v=dev"></script>
+<script src="research.js?v=dev"></script>
+<script src="brain.js?v=dev"></script>
+<script src="ai/tools.js?v=dev"></script>
+<script src="ai/verify.js?v=dev"></script>
+<script src="ai/providers.js?v=dev"></script>
+<script src="ai/memory.js?v=dev"></script>
+<script src="ai/agent.js?v=dev"></script>
+<script src="ai/markdown.js?v=dev"></script>
+<script src="chat.js?v=dev"></script>
 </body>
 </html>
