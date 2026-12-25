@@ -10,8 +10,15 @@ function evaluate(src) { // ตัวแยกวิเคราะห์เข�
 }
 const num = v => (+(+v).toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 6 });
 const N = '-?\\d+(?:\\.\\d+)?', HM = m => String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, '0') + ':' + String(((m % 60) + 60) % 60).padStart(2, '0');
+function solve(q) { // สมการตัวแปรเดียว กำลังไม่เกินสอง: หาสัมประสิทธิ์จากการแทนค่า แล้วแก้ด้วยสูตร
+  const m = /[\da-z+\-*\/×÷^().²−–\s]+=[\da-z+\-*\/×÷^().²−–\s]+/i.exec(digits(q)); if (!m) return null; const eq = m[0].replace(/\b[a-z]{2,}\b/gi, ' ').replace(/²/g, '^2').replace(/\s+/g, ' ').trim(), V = [...new Set((eq.match(/[a-z]/gi) || []).map(x => x.toLowerCase()))]; if (V.length !== 1 || (eq.match(/=/g) || []).length !== 1) return null;
+  const v = V[0], side = s => s.toLowerCase().replace(/\s+/g, '').replace(new RegExp('([\\d)])(?=[' + v + '(])', 'g'), '$1*').replace(new RegExp('(' + v + ')(?=[\\d(' + v + '])', 'g'), '$1*'), [L, R] = eq.split('=').map(side); if (!L || !R || (L === v && !R.includes(v)) || (R === v && !L.includes(v))) return null;
+  const at = n => { const f = s => evaluate(s.split(v).join('(' + n + ')')), a = f(L), b = f(R); return a == null || b == null ? NaN : a - b; }, c = at(0), p = at(1), k = at(-1), a = (p + k - 2 * c) / 2, b = (p - k) / 2, ok = n => Math.abs(at(n) - (a * n * n + b * n + c)) < 1e-6 * (1 + Math.abs(at(n))); if (![a, b, c].every(isFinite) || !ok(2) || !ok(3.5)) return null;
+  const z = x => Math.abs(x) < 1e-9; if (z(a)) return z(b) ? null : { v, x: [-c / b], line: eq + ' ได้ ' + v + ' = ' + num(-c / b), steps: Math.abs(b) !== 1 && Number.isInteger(+(b * 1e6).toFixed(0)) ? 'ย้ายข้างได้ ' + num(b) + v + ' = ' + num(-c) + ' แล้วหารด้วย ' + num(b) : '' };
+  const D = b * b - 4 * a * c; if (D < -1e-9) return { v, x: [], line: eq + ' ไม่มีคำตอบที่เป็นจำนวนจริง', steps: 'b² - 4ac ติดลบ ถอดรากไม่ได้' }; const r = Math.sqrt(Math.max(0, D)), X = [...new Set([(-b + r) / 2 / a, (-b - r) / 2 / a].map(x => +x.toFixed(9)))]; return { v, x: X, line: eq + ' ได้ ' + X.map(x => v + ' = ' + num(x)).join(' หรือ '), steps: 'ใช้สูตร ' + v + ' = (-b ± √(b² - 4ac)) / 2a โดย a = ' + num(a) + ', b = ' + num(b) + ', c = ' + num(c) };
+}
 function facts(q, now = new Date()) { // ข้อเท็จจริงที่คำนวณจากคำถามได้เลย
-  const s = digits(q), out = []; let m;
+  const s = digits(q), out = []; let m; const e1 = solve(q); if (e1) return [e1.line];
   for (const e of s.match(/[(\d][\d\s.+\-*/×÷^%()xX]*[\d)%]/g) || []) if (/\d\s*%?\s*[+\-*/×÷^xX]\s*[-(]*\d/.test(e) && !/^\d{1,4}[-/]\d{1,2}([-/]\d{2,4})?$/.test(e.trim()) && !/^0\d[\d\- ]{7,}$/.test(e.trim())) { const v = evaluate(e); if (v != null) out.push(e.trim() + ' = ' + num(v)); }
   if ((m = new RegExp('(' + N + ')\\s*(?:%|เปอร์เซ็นต์|เปอร์เซนต์|percent)\\s*(?:ของ|of)\\s*(' + N + ')', 'i').exec(s))) out.push(m[1] + '% ของ ' + num(m[2]) + ' = ' + num(m[1] * m[2] / 100));
   if ((m = new RegExp('(' + N + ')\\s*(?:บาท)?\\s*(?:แล้ว)?\\s*(?:ลด(?:ราคา)?|discount)\\s*(' + N + ')\\s*(?:%|เปอร์เซ็นต์)', 'i').exec(s)) || (m = new RegExp('ราคา\\s*(' + N + ').{0,16}?ลด\\s*(' + N + ')\\s*(?:%|เปอร์เซ็นต์)').exec(s))) out.push('ราคา ' + num(m[1]) + ' ลด ' + m[2] + '% เหลือ ' + num(m[1] * (1 - m[2] / 100)));
@@ -23,5 +30,5 @@ function facts(q, now = new Date()) { // ข้อเท็จจริงที
 function badMath(text) { // หาสมการในคำตอบที่คิดผิด คืน [ที่ผิด, ค่าที่ถูก]
   const s = digits(text).replace(/\*\*/g, ''); for (const m of s.matchAll(/((?:\(?\s*\d+(?:\.\d+)?\s*%?\s*\)?\s*[+\-*/×÷xX]\s*)+\(?\d+(?:\.\d+)?\s*%?\)?)\s*=\s*(-?\d+(?:\.\d+)?)/g)) { const v = evaluate(m[1]); if (v != null && Math.abs(v - m[2]) > Math.max(.011, Math.abs(v) * .006)) return [m[0].trim(), num(v)]; } return null;
 }
-root.Tools = { evaluate, facts, badMath, digits, num };
+root.Tools = { solve, evaluate, facts, badMath, digits, num };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

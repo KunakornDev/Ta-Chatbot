@@ -13,7 +13,7 @@ async function card(title) { const K = await cards(), i = K.M.get(title); if (i 
 /* ---------- คำถามเป็นแบบไหน ---------- */
 const KIND = [
   ['simple', /ไม่เข้าใจ|งง(?!าน)|ง่าย(ๆ|กว่า|ลง|หน่อย)|อธิบายใหม่|ภาษาคน|แปลไทยเป็นไทย|ห๊ะ|^หะ$|^ฮะ/],
-  ['who', /ใคร|คนไหน|ผู้สร้าง|who\b/i], ['when', /เมื่อไ|เมื่อไหร่|ปีไหน|ปีอะไร|วันไหน|สมัยไหน|ยุคไหน|กี่ปีก่อน|ตอนไหน|when\b/i],
+  ['eg', /ตัวอย่าง|เช่นอะไร|example/i], ['who', /ใคร|คนไหน|ผู้สร้าง|who\b/i], ['when', /เมื่อไ|เมื่อไหร่|ปีไหน|ปีอะไร|วันไหน|สมัยไหน|ยุคไหน|กี่ปีก่อน|ตอนไหน|when\b/i],
   ['where', /ที่ไหน|อยู่ไหน|ตรงไหน|ประเทศไหน|เมืองไหน|where\b/i], ['why', /เพื่ออะไร|เพื่อไร|ไว้ทำ(อะไร|ไร)|ทำไม|เพราะอะไร|เพราะไร|สาเหตุ|เกิดจาก|why\b/i],
   ['cure', /รักษา|แก้ยังไง|หายไหม|หายเอง|หายขาด|ทำให้หาย|ป้องกัน|ดูแล/], ['sign', /อาการ/], ['amount', /กี่|เท่าไ|แค่ไหน|ขนาดไหน|how (many|much|big|long|far)/i],
   ['kinds', /ชนิด|ประเภท|มีอะไรบ้าง|มีไรบ้าง|อะไรบ้าง|แบ่งเป็น/], ['good', /ประโยชน์|ข้อดี|มีดี|ช่วยอะไร|ใช้ทำ|เอาไว้ทำ/], ['bad', /อันตราย|ข้อเสีย|โทษ|เสี่ยง|ตายไหม|น่ากลัว|ผลเสีย/],
@@ -36,8 +36,8 @@ const cutTopic = (q, names) => { let s = q; for (const n of [...names].filter(Bo
 /* ---------- อ่านทั้งหน้าแล้วหยิบตรงที่ตอบ ---------- */
 const page = new Map();
 async function read(title, l = 'th') { const k = l + title; if (page.has(k)) return page.get(k); const c = new AbortController(), z = setTimeout(() => c.abort(), 8000); try { const r = await fetch('https://' + l + '.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&action=query&prop=extracts&explaintext=1&exlimit=1&redirects=1&titles=' + E(title), { signal: c.signal }), p = ((await r.json()).query || {}).pages[0], x = p && !p.missing && p.extract ? { t: p.title, x: p.extract.slice(0, 60000) } : null; page.set(k, x); return x; } catch (e) { return null; } finally { clearTimeout(z); } }
-const ANS = { who: /โดย|คือ|ผู้|สร้างขึ้นโดย|ชื่อ|บริษัท|ทีม|กษัตริย์|ฟาโรห์|นัก/, when: /(ปี|พ\.ศ\.|ค\.ศ\.|ศตวรรษ|ก่อน ค|สมัย|ยุค|เมื่อ).{0,20}\d|สมัย|ยุค/, where: /ตั้งอยู่|อยู่ที่|อยู่ใน|ประเทศ|จังหวัด|เมือง|พบใน/, why: /เพราะ|เนื่องจาก|เกิดจาก|สาเหตุ|ทำให้|เพื่อ/, cure: /รักษา|ป้องกัน|ผ่าตัด|ยา|หาย/, sign: /อาการ|ปวด|ไข้|บวม|คลื่นไส้/, amount: /\d/, kinds: /ได้แก่|แบ่ง|ประเภท|ชนิด|เช่น/, good: /ประโยชน์|ช่วย|ใช้|เพื่อ/, bad: /อันตราย|เสี่ยง|เสียชีวิต|ผลข้างเคียง|พิษ/, how: /โดย|วิธี|ขั้นตอน|จาก|ใช้|กระบวนการ/ };
-const NEED = new Set(['who', 'when', 'where', 'why', 'cure', 'sign', 'amount', 'kinds', 'good', 'bad']);
+const ANS = { eg: /เช่น|ได้แก่|ตัวอย่าง|อาทิ/, who: /โดย|คือ|ผู้|สร้างขึ้นโดย|ชื่อ|บริษัท|ทีม|กษัตริย์|ฟาโรห์|นัก/, when: /(ปี|พ\.ศ\.|ค\.ศ\.|ศตวรรษ|ก่อน ค|สมัย|ยุค|เมื่อ).{0,20}\d|สมัย|ยุค/, where: /ตั้งอยู่|อยู่ที่|อยู่ใน|ประเทศ|จังหวัด|เมือง|พบใน/, why: /เพราะ|เนื่องจาก|เกิดจาก|สาเหตุ|ทำให้|เพื่อ/, cure: /รักษา|ป้องกัน|ผ่าตัด|ยา|หาย/, sign: /อาการ|ปวด|ไข้|บวม|คลื่นไส้/, amount: /\d/, kinds: /ได้แก่|แบ่ง|ประเภท|ชนิด|เช่น/, good: /ประโยชน์|ช่วย|ใช้|เพื่อ/, bad: /อันตราย|เสี่ยง|เสียชีวิต|ผลข้างเคียง|พิษ/, how: /โดย|วิธี|ขั้นตอน|จาก|ใช้|กระบวนการ/ };
+const NEED = new Set(['eg', 'who', 'when', 'where', 'why', 'cure', 'sign', 'amount', 'kinds', 'good', 'bad']);
 async function dig(title, q, names, said) { // หยิบ 1-2 วรรคที่ตรงคำถาม ถ้าไม่มีวรรคไหนตรงจริงๆ คืน null
   const p = await read(title); if (!p) return null; const k = kindOf(q), W = words(cutTopic(q, names)), H = []; let h = '';
   for (const line of p.x.split('\n')) { const m = /^=+\s*(.+?)\s*=+$/.exec(line); if (m) { h = m[1]; if (/^(อ้างอิง|ดูเพิ่ม|แหล่งข้อมูล|เชิงอรรถ|บรรณานุกรม|หมายเหตุ)/.test(h)) break; continue; } if (line.trim().length > 20) for (const c of root.Research.chunks(line, H.length ? '' : p.t)) H.push({ h, t: c }); }
@@ -55,7 +55,8 @@ const FIX = /^(?:ไม่ใช่|ไม่|เปล่า|ป่าว|ค�
 const GEN = new Set('คน โลก น้ำ เวลา ประเทศ เมือง ชื่อ ภาษา ปี วัน เดือน เงิน งาน บ้าน ข้าว รูป ภาพ เพลง หนัง เกม เว็บไซต์ อินเทอร์เน็ต ผู้หญิง ผู้ชาย ครอบครัว ยา โรค อาหาร สี เลือด หัว ร่างกาย การรักษา อาการ การสร้าง ประวัติศาสตร์ ศตวรรษ คำถาม คำตอบ เรื่อง ความรู้ ข้อมูล วิธี ราคา กษัตริย์ ฟาโรห์ นักวิทยาศาสตร์'.split(' ').map(nk));
 const ROYAL = /พระบาทสมเด็จ|สมเด็จ(พระ|เจ้าฟ้า|กรม)|พระองค์เจ้า|หม่อมเจ้า|ทูลกระหม่อม|เจ้าคุณพระ|เจ้าจอม|พระราช(?!ม|บัญ)|ราชวงศ์จักรี|พระมหากษัตริย์|พระบรม/;
 function royal(q, x) { return out('เรื่องนี้อ่านจากต้นทางโดยตรงดีกว่านะ', x ? wiki(x.t) : [], x ? {} : { go: google(q) }); }
-function topicIn(q) { const L = root.Research.find(q); return L.length ? (L.find(x => !GEN.has(nk(x.w))) || (T ? null : L[0])) : null; }
+const IT = /^(?:แล้ว|ละ|งั้น)?\s*(?:มัน|เขา|เค้า|เธอ|อันนี้|อันนั้น|ตัวนี้|ตัวนั้น|เรื่องนี้)/;
+function topicIn(q) { if (T && T.from !== 'site' && IT.test(q)) return null; const L = root.Research.find(q).filter(x => !(T && /^การ/.test(x.t) && !/^การ/.test(x.w))); return L.length ? (L.find(x => !GEN.has(nk(x.w))) || (T ? null : L[0])) : null; }
 async function set(x, q) { T = { t: x.t, names: [x.w, x.t, x.t.replace(/ \(.*\)$/, '')], q, said: new Set(), used: new Set(), card: await card(x.t), from: 'card' }; return T; }
 const out = (lines, src, x = {}) => ({ text: [].concat(lines).filter(Boolean).join('\n'), src, ...x });
 function match(q) { // คำถามที่เตรียมไว้ข้อที่ตรงที่สุดของเรื่องนี้
@@ -96,9 +97,9 @@ const TALK = [
 ];
 let lastTalk = '';
 function chat(raw) { const f = TALK.find(x => x[0].test(raw)); if (!f) return null; const L = f[1].filter(x => x !== lastTalk); return lastTalk = L[Math.floor(Math.random() * L.length)]; }
-async function about(q, max = 1600) { // ข้อมูลของเรื่องที่ถาม (หรือเรื่องที่คุยอยู่) เป็นข้อความให้โมเดลใช้อ้างอิง
+async function about(q, max = 1600, stay = false) { // ข้อมูลของเรื่องที่ถาม (หรือเรื่องที่คุยอยู่) เป็นข้อความให้โมเดลใช้อ้างอิง
   await Promise.all([root.Research.ready(), cards()]); const out = [], seen = new Set(), put = async (t, names) => { if (seen.has(t) || ROYAL.test(t)) return; seen.add(t); const c = await card(t); let x = c ? c.a + '\n' + c.qa.map(z => '- ' + z[0] + ': ' + z[1]).join('\n') : ''; if (x.length < 700) { const p = await passages(t, q, names, max - x.length).catch(() => ''); x += (x ? '\n' : '') + p; } if (!x) { const s = (await root.Research.stored([t]).catch(() => []))[0]; if (s && s.title === t) x = s.extract; } if (x) out.push({ t, u: (c && c.u) || wiki(t)[0].u, x: x.slice(0, max) }); };
-  const L = root.Research.find(q).filter(x => !GEN.has(nk(x.w))).slice(0, 2); for (const x of L) await put(x.t, [x.w, x.t]); if (!L.length && T && T.from !== 'site') await put(T.t, T.names); return out;
+  const L = stay && T && T.from !== 'site' ? [] : root.Research.find(q).filter(x => !GEN.has(nk(x.w))).slice(0, 2); for (const x of L) await put(x.t, [x.w, x.t]); if (!L.length && T && T.from !== 'site') await put(T.t, T.names); return out;
 }
-root.Brain = { answer, about, chat, note, onSite(t) { T = { t, names: [t], q: '', said: new Set(), used: new Set(), card: null, from: 'site' }; }, warm: () => cards(), kindOf, words, near, bag, faq, reset() { T = null; lastTalk = ''; }, get topic() { return T; } };
+root.Brain = { answer, about, more: q => T && T.from !== 'site' ? onTopic(q, true) : Promise.resolve(null), chat, note, onSite(t) { T = { t, names: [t], q: '', said: new Set(), used: new Set(), card: null, from: 'site' }; }, warm: () => cards(), kindOf, words, near, bag, faq, reset() { T = null; lastTalk = ''; }, get topic() { return T; } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

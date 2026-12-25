@@ -5,7 +5,7 @@ on:
     inputs:
       model:
         description: ลิงก์ไฟล์ GGUF
-        default: https://huggingface.co/unsloth/gemma-4-E2B-it-qat-mobile-GGUF/resolve/main/gemma-4-E2B-it-qat-UD-Q2_K_XL.gguf
+        default: https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf
       where:
         description: รันโมเดลที่ไหน
         type: choice
@@ -24,7 +24,7 @@ jobs:
         run: |
           curl -sfL --retry 4 "$MODEL" -o /tmp/m.gguf && npm i --no-save playwright@1 && npx playwright install --with-deps chromium
           if [ "$WHERE" = server ]; then
-            docker run -d --name srv -p 8080:8080 -v /tmp:/m ghcr.io/ggml-org/llama.cpp:server -m /m/m.gguf -c 8192 -np 1 -t 4 --host 0.0.0.0 --port 8080 --jinja --reasoning-budget 0
+            docker run -d --name srv -p 8080:8080 -v /tmp:/m ghcr.io/ggml-org/llama.cpp:server -m /m/m.gguf -c 8192 -np 1 -t 4 --host 0.0.0.0 --port 8080 --jinja
             for i in $(seq 120); do curl -sf http://127.0.0.1:8080/health > /dev/null && break; sleep 3; done
             node tests/smart.mjs own http://127.0.0.1:8080/v1/chat/completions
           else node tests/smart.mjs local /tmp/m.gguf; fi

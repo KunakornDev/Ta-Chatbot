@@ -13,11 +13,13 @@ const REASON = /ถ้า.{3,90}(จะ|แล้ว).{0,40}(ไหม|มั้
 const ADVICE = /ควร(ทำ|เลือก|เริ่ม|จะ)|ทำอะไรต่อ|ทำไงต่อดี|วางแผน|ช่วยคิด|จัดตาราง|เตรียมตัว|แนะนำวิธี|what should i/i, RECALL = /เมื่อกี้|ก่อนหน้านี้|ที่คุย(กัน|ไป|มา)|ที่(เรา|ผม|ฉัน|กู|หนู)(บอก|พูด|ถาม|เล่า)(ไป|ไว้)|คุยอะไรกัน|(based on|what) .*(discussed|earlier)|สรุปที่คุย/i;
 const TASKS = new Set(['code', 'write', 'transform', 'explain', 'compare', 'reason', 'advice', 'recall']);
 const AGAIN = /^(แล้ว|เอา|ขอ|ทำ|เปลี่ยน|แก้|เพิ่ม|ลด|ตัด|ให้|สั้น|ยาว|อีก|ต่อ|ทำไม|ข้อ|บรรทัด|ไม่เข้าใจ|งง|หมายความ|ถ้า|แบบ|ลอง|อันที่|ตรง|ยกตัวอย่าง|สรุป|โอเค|now|make|again|more|shorter)/i;
+const ELAB = /^(แล้ว|เอา|ขอ|ช่วย|ลอง|อืม|เออ|โอเค|ok)?\s*(ช่วย|ขอ|ลอง)?\s*(ยกตัวอย่าง|ตัวอย่าง|อธิบาย(?=\s*(เพิ่ม|อีก|ใหม่|ละเอียด|หน่อย|ให้|ง่าย|แบบ|ที|$))|ขยายความ|ละเอียด|พูดง่าย|เอาง่าย|(เอา)?แบบ(ง่าย|สั้น|ละเอียด)|สั้นๆ|ไม่เข้าใจ|งง(?!าน))/i; // ขอให้ขยายเรื่องเดิม ไม่ใช่เรื่องใหม่
+const PUZZLE = /ทุก(ตัว|คน|อัน)|(สูง|เตี้ย|หนัก|เบา|แก่|เร็ว|ช้า|มาก|น้อย|ใหญ่|เล็ก)กว่า|โจทย์|ปริศนา|ตรรกะ|สมการ|หาค่า|พิสูจน์|puzzle|equation/i;
 function kindOf(q, r, prev) {
   if (SAFE.has(r.intent)) return 'fixed'; const n = [...q].length, numbers = (root.Tools.digits(q).match(/\d+(?:\.\d+)?/g) || []).length;
-  if (CODE.test(q)) return 'code'; if (RECALL.test(q)) return 'recall';
+  if (CODE.test(q)) return 'code'; if (prev === 'code' && !KEEP.has(r.intent) && (ELAB.test(q) || /บรรทัด|ลูป|ฟังก์ชัน|ตัวแปร|พารามิเตอร์|error|รัน|เคส|ใส่ค่า|คอมเมนต์|loop|line/i.test(q)) && n < 120) return 'code'; if (RECALL.test(q)) return 'recall';
   if (TRANSFORM.test(q) && (n > 90 || /\n/.test(q))) return 'transform'; if (/^(สรุป|แปล|ย่อ).{0,24}(อันนี้|ข้อความนี้|ด้านบน|ข้างบน)/.test(q)) return 'transform';
-  if (r.intent === 'math') return 'fixed';
+  if (r.intent === 'math') return 'fixed'; if (prev && prev !== 'chat' && prev !== 'fixed' && ELAB.test(q) && n < 60 && !root.Research.find(q.replace(ELAB, '').replace(/ชีวิต(ประจำวัน|จริง)/, '')).length) return TASKS.has(prev) ? prev : 'explain';
   if (REASON.test(q) || (numbers >= 2 && /เท่าไ|กี่|เหลือ|รวม|เฉลี่ย|how many|how much/i.test(q) && n > 24 && !/บาท.{0,10}(ดอลลาร์|เยน|ยูโร)/.test(q))) return 'reason';
   if (WRITE.test(q)) return 'write'; if (COMPARE.test(q)) return 'compare'; if (EXPLAIN.test(q) && n > 8) return 'explain'; if (ADVICE.test(q)) return 'advice';
   if (prev && TASKS.has(prev) && !KEEP.has(r.intent) && AGAIN.test(q) && n < 90 && !r.site) return prev;
@@ -52,7 +54,7 @@ function history(msgs, budget) { // ข้อความล่าสุดเ�
 function build(q, kind, { msgs, evidence, facts, memory, small, now = new Date() }) {
   const h = history(msgs, small ? 900 : 5000), know = [memory.name ? 'เพื่อนชื่อ ' + memory.name : '', ...memory.facts.slice(small ? -8 : -30)].filter(Boolean);
   const sys = BASE + '\n\nงานรอบนี้: ' + HOW[kind] + '\nวันนี้ ' + now.toLocaleDateString('th-TH', { dateStyle: 'full' }) + (know.length ? '\nเรื่องที่เพื่อนให้จำไว้ (ใช้เมื่อเกี่ยว): ' + know.join(' / ') : '') + (h.old.length ? '\nก่อนหน้านี้เพื่อนเคยถาม: ' + h.old.join(' / ') : '');
-  const ev = evidence.length ? 'ข้อมูลอ้างอิง\n' + evidence.map(e => '[' + e.t + ']\n' + e.x).join('\n\n').slice(0, small ? 1500 : 4200) + '\n\n' : '', f = facts.length ? 'คำนวณไว้แล้ว ใช้ค่านี้: ' + facts.join(' / ') + '\n\n' : '';
+  const ev = evidence.length ? 'ข้อมูลอ้างอิง\n' + evidence.map(e => '[' + e.t + ']\n' + e.x).join('\n\n').slice(0, small ? 1500 : 4200) + '\n\n' : '', f = facts.length ? 'คำนวณไว้แล้ว ใช้ค่านี้: ' + facts.join(' / ') + '\n\n' : kind === 'know' && !evidence.length ? 'ค้นแล้วไม่เจอข้อมูลเรื่องนี้ ถ้าเป็นชื่อที่ไม่รู้จักจริงๆ ให้ตอบว่า ไม่แน่ใจ ค้นแล้วไม่เจอ ห้ามเดาปี ตัวเลข หรือชื่อ\n\n' : '';
   const M = h.M; if (M.length && M[M.length - 1].role === 'user') M.push({ role: 'assistant', content: 'อืม' }); return [{ role: 'system', content: sys }, ...M, { role: 'user', content: ev + f + (ev || f ? 'ข้อความจากเพื่อน: ' : '') + q }];
 }
 /* ---------- 3. ให้โมเดลเรียงคำตอบ แล้วตรวจ ---------- */
@@ -65,7 +67,7 @@ async function compose(q, kind, ctx, { patient, status, signal, providers }) { /
     for (let k = 0; k < tries; k++) {
       status(p.ready && !p.ready() ? 'กำลังเปิดโมเดลในเครื่อง' : 'กำลังเรียงคำตอบ'); let r; try { r = await p.chat(M, { max: MAX[kind], temp: (TEMP[kind] || .5) + k * .15, signal, onToken: n => { if (n % 4 === 0) status('กำลังเรียงคำ ' + n + ' คำ'); } }); } catch (e) { err = e; if (e.kind === 'aborted') return { err: e }; break; }
       status('กำลังตรวจคำตอบ'); let t = r.text; const general = /\[?\s*ทั่วไป\s*\]?\s*$/.test(t) || (kind !== 'chat' && !ctx.evidence.length); t = t.replace(/\[?\s*ทั่วไป\s*\]?\s*$/, '').trim();
-      const v = root.Verify.check({ text: t, q, evidence: general ? '' : ctx.evidence.map(e => e.x).join('\n'), kind, cut: r.cut, facts: ctx.facts, topic: ctx.evidence.map(e => e.t).join(' ') }); if (v.ok) return { text: v.text, model: r.model, by: p.name, general, unsure: /^(ไม่แน่ใจ|ไม่รู้)/.test(v.text) };
+      const v = root.Verify.check({ text: t, q, evidence: general ? '' : ctx.evidence.map(e => e.x).join('\n'), kind, cut: r.cut, facts: ctx.facts, topic: ctx.evidence.map(e => e.t).join(' '), blind: kind === 'know' && (general || !ctx.evidence.length) }); if (v.ok) return { text: v.text, model: r.model, by: p.name, general, unsure: /^(ไม่แน่ใจ|ไม่รู้)/.test(v.text) };
       draft = v; ctx.log && ctx.log({ kind, why: v.why, text: v.text }); err = new root.AI.AIError('rejected', v.why); M.push({ role: 'assistant', content: r.text.slice(0, 1200) }, { role: 'user', content: 'ยังส่งไม่ได้: ' + v.why + ' เขียนคำตอบใหม่ทั้งข้อความ' });
     }
   }
@@ -73,17 +75,18 @@ async function compose(q, kind, ctx, { patient, status, signal, providers }) { /
 }
 /* ---------- 4. หาข้อมูล ---------- */
 const old = a => a && { text: a.lines ? a.lines.join('\n') : a.text, src: a.src || [], miss: a.miss, go: a.go, ask: a.ask, sure: a.sure };
-async function gather(q, r, kind) { // { exact } = ตอบได้เลยไม่ต้องแต่ง, { best } = คำตอบที่เตรียมไว้หรือค้นมา, ev = เนื้อหาให้โมเดลอ่าน
+async function gather(q, r, kind, prev) { // { exact } = ตอบได้เลยไม่ต้องแต่ง, { best } = คำตอบที่เตรียมไว้หรือค้นมา, ev = เนื้อหาให้โมเดลอ่าน
   const ev = []; if (root.Site && r.site) { const a = await root.Site.answer(q, r.site).catch(() => null); if (a) return { best: { ...a, sure: true }, ev: [{ t: (a.src[0] || {}).t || 'เว็บของต้า', x: a.text }], site: true, exact: !a.lesson }; }
   if (kind === 'know') {
     const d = old(await root.Research.direct(q, r.id).catch(() => null)); if (d) return { best: d, ev: [], exact: true };
     let b = await root.Brain.answer(q, r.id).catch(() => null), gone = null; if (!b) { try { b = old(await root.Research.answer(q, r.id)); root.Brain.note(q); } catch (e) { gone = e; } }
     if (r.id === 'royal') return { best: b, ev: [], exact: true }; const more = await root.Brain.about(q).catch(() => []); if (b && !b.miss && b.text) ev.push({ t: (b.src[0] || {}).t || 'ที่ค้นมา', x: b.text }); for (const m of more) ev.push(m); return { best: b, ev, gone, src: more.map(m => ({ t: 'Wikipedia', u: m.u })) };
   }
-  const more = await root.Brain.about(q).catch(() => []); return { best: null, ev: more, src: more.map(m => ({ t: 'Wikipedia', u: m.u })) };
+  if (kind === 'reason' && PUZZLE.test(q)) return { best: null, ev: [] }; const stay = !!prev && ELAB.test(q), best = stay ? await root.Brain.more(q).catch(() => null) : null;
+  const more = await root.Brain.about(q, 1600, stay).catch(() => []); return { best: best && !best.miss ? best : null, ev: more, src: more.map(m => ({ t: 'Wikipedia', u: m.u })) };
 }
-function used(text, ev, src) { // บอกที่มาเฉพาะเมื่อคำตอบใช้ข้อมูลนั้นจริง
-  const A = new Set(root.Brain.words(text).filter(w => [...w].length > 2)); return ev.some(e => { const E = root.Brain.words(e.x), n = E.filter(w => A.has(w)).length; return n >= Math.max(2, Math.min(5, A.size * .3)); }) ? src : [];
+function used(text, ev, src, loose) { // บอกที่มาเฉพาะเมื่อคำตอบใช้ข้อมูลนั้นจริง
+  const A = new Set(root.Brain.words(text).filter(w => [...w].length > 2)); return ev.some(e => { const E = root.Brain.words(e.x), n = E.filter(w => A.has(w)).length; return loose ? n >= Math.max(2, Math.min(5, A.size * .3)) : n >= Math.max(4, Math.min(8, A.size * .35)); }) ? src : [];
 }
 /* ---------- 5. ทางเข้า ---------- */
 const FAIL = { limit: e => 'โมเดลฟรีคิวเต็มอยู่ อีกราว ' + (e.retry || 60) + ' วิ ลองใหม่นะ', network: () => 'ต่อโมเดล AI ไม่ได้ เน็ตอาจหลุดหรือโดนบล็อก', auth: () => 'คีย์ที่ใส่ไว้ใช้ไม่ได้ ลองเช็กในเมนูอีกที', timeout: () => 'โมเดลตอบช้าเกินไป ลองใหม่อีกที', server: () => 'โมเดล AI ขัดข้อง ลองใหม่อีกที', empty: () => 'โมเดลไม่ตอบอะไรกลับมา ลองถามใหม่อีกแบบ', rejected: () => 'ลองแต่งคำตอบแล้วแต่ตรวจไม่ผ่าน เลยไม่ส่งให้ ลองถามให้แคบลงหน่อย', none: () => 'เรื่องนี้ต้องใช้โมเดล AI แต่ตอนนี้ยังไม่ได้เปิด เข้าเมนู ตั้งค่า แล้วเลือกสมองก่อน' };
@@ -92,15 +95,17 @@ async function reply(q, { r, msgs, memory, prev = '', providers = [], status = (
   if (more) { const m = await more(q); if (m) return { ...m, kind: 'know' }; } // "ต่อ" ของบทเรียนเดิม
   const open = providers.some(p => !p.limited), free = providers.some(p => p.wait() === 0), facts = root.Tools.facts(q), base = { msgs, memory, facts, log }, opt = { status, signal, providers };
   if (kind === 'chat') { const deep = [...q].length > 12 || open; if (providers.length && deep && (open || free) && (r.chat || [...q].length > 18 || open)) { const a = await compose(q, 'chat', { ...base, evidence: [] }, { ...opt, patient: 0 }); if (a.text) return { text: a.text, kind, by: a.by }; } return { list: bubbles(), kind }; }
-  let g = { ev: [], best: null }; if (['know', 'explain', 'compare', 'reason', 'advice'].includes(kind) && !(kind === 'reason' && facts.length)) { status('กำลังหาข้อมูล'); g = await gather(q, r, kind).catch(() => g); if (signal && signal.aborted) return { stopped: true }; }
+  let g = { ev: [], best: null }; if (['know', 'explain', 'compare', 'reason', 'advice'].includes(kind) && !(kind === 'reason' && facts.length)) { status('กำลังหาข้อมูล'); g = await gather(q, r, kind, prev).catch(() => g); if (signal && signal.aborted) return { stopped: true }; }
+  const done = facts.filter(f => !/^ตอนนี้/.test(f)), eq = root.Tools.solve(q), told = done.length ? eq ? eq.line + (eq.steps ? '\n' + eq.steps : '') : done.join('\n') : '';
+  if (kind === 'reason' && told && (eq || !open) && !/อธิบาย|ทำไม|เพราะ|วิธี/.test(q)) return { text: told, kind }; // คำนวณได้ตรงๆ ไม่ต้องรอโมเดล
   if (g.exact || (kind === 'know' && g.best && g.best.sure && !open)) return { ...g.best, kind: 'know' }; // มีคำตอบที่ตรวจไว้แล้ว ไม่เปลืองโควตา
   const must = kind !== 'know' || !g.best || g.best.miss || (g.gone && true), a = providers.length ? await compose(q, kind, { ...base, evidence: g.ev }, { ...opt, patient: must ? 65 : ['what', 'sum', ''].includes(root.Brain.kindOf(q)) ? 18 : 50 }) : { err: new root.AI.AIError('none') };
-  if (a.text && !(a.unsure && g.best && !g.best.miss)) { const src = a.general ? [] : used(a.text, g.ev, g.best && !g.best.miss && g.best.src && g.best.src.length ? g.best.src : g.src || []); return { text: a.text, src, kind, by: a.by, site: g.site, own: ['know', 'explain', 'compare'].includes(kind) && !src.length && !a.unsure }; }
+  if (a.text && !(a.unsure && g.best && !g.best.miss)) { const src = a.general ? [] : used(a.text, g.ev, g.best && !g.best.miss && g.best.src && g.best.src.length ? g.best.src : g.src || [], kind === 'know'); return { text: a.text, src, kind, by: a.by, site: g.site, own: ['know', 'explain', 'compare'].includes(kind) && !src.length && !a.unsure }; }
   if (a.err && a.err.kind === 'aborted') return { stopped: true };
   if (g.best && g.best.text && !(g.best.miss && a.err && a.err.kind !== 'none')) return { ...g.best, kind: 'know', fell: a.err && a.err.kind }; // ถอยไปใช้ที่ค้นมา
-  if (g.ev.length && kind !== 'reason') { const e = g.ev[0], first = e.x.split('\n')[0]; return { text: first, src: g.src || [], kind: 'know', fell: a.err && a.err.kind }; }
+  if (g.ev.length && kind !== 'reason') { const e = g.ev[0], first = root.Research.chunks(e.x.split('\n')[0].replace(/^\[[^\]]*\] /, ''), e.t).slice(0, 2).join('\n'); if (first && !msgs.some(m => m.w !== 'me' && m.t && m.t.includes(first.slice(0, 40)))) return { text: first, src: g.src || [], kind: 'know', fell: a.err && a.err.kind }; }
   if (g.gone && a.err && a.err.kind === 'none') return { text: 'ออกเน็ตไม่ได้อะ หน้านี้โดนบล็อกหรือเน็ตหลุด', kind, error: true };
-  const e = a.err || { kind: 'none' }; return { text: (FAIL[e.kind] || FAIL.server)(e), kind, error: true, retry: true };
+  if (told) return { text: told, kind }; const e = a.err || { kind: 'none' }; return { text: (FAIL[e.kind] || FAIL.server)(e), kind, error: true, retry: true };
 }
 root.Agent = { reply, kindOf, build, history, TASKS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

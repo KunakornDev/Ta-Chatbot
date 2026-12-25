@@ -47,3 +47,14 @@ test('เซิร์ฟเวอร์: กันเว็บอื่น ก�
   const ok = await worker.fetch(R({ messages: M }), env); assert.equal(ok.status, 200); assert.equal((await ok.json()).choices[0].message.content, 'ดี'); let last; for (let i = 0; i < 15; i++) last = await worker.fetch(R({ messages: M }, { ip: '9' }), env); assert.equal(last.status, 429);
   const real = globalThis.fetch; let sent; globalThis.fetch = async (u, o) => { sent = o; return json({ error: 'SECRET-KEY bad' }, 401); }; const e = await worker.fetch(R({ messages: M }, { ip: '7' }), { API_URL: 'https://api.x', API_KEY: 'SECRET-KEY', API_MODEL: 'm' }); globalThis.fetch = real; assert.equal(e.status, 502); assert.ok(!(await e.text()).includes('SECRET')); assert.match(sent.headers.Authorization, /SECRET-KEY/);
 });
+test('แก้สมการเองได้ ไม่ปล่อยให้โมเดลเดา', async () => {
+  const T = page().Tools; assert.deepEqual([...T.solve('แก้สมการ 3x + 7 = 25 หาค่า x').x], [6]); assert.deepEqual([...T.solve('x^2 - 5x + 6 = 0').x].sort(), [2, 3]); assert.deepEqual([...T.solve('2(x+3)=14').x], [4]); assert.equal(T.solve('x²+1=0').x.length, 0); for (const q of ['1+1=2', 'y = 2x + 3', 'a=5', 'E=mc^2', 'x^3=8']) assert.equal(T.solve(q), null, q);
+});
+test('ไม่ส่งขั้นตอนคิดของโมเดล และไม่ส่งปีที่แต่งขึ้นเอง', async () => {
+  const V = page().Verify; for (const t of ['นี่คือคำตอบ:\nวิเคราะห์โจทย์: ขอไอเดีย 5 อย่าง\nข้อกำหนด: สั้น', 'แนวทางการตอบ:\nรับฟัง', 'ผู้ใช้เล่าว่าเพิ่งดูหนังมา ต้องการคำตอบสั้นๆ', 'จะตอบแบบสั้นๆ ตรงๆ ตามสไตล์ที่กำหนด']) assert.equal(V.check({ text: t, q: 'ขอไอเดียธุรกิจ', kind: 'write' }).ok, false, t);
+  assert.equal(V.check({ text: 'ก่อตั้งปี 2540', q: 'บริษัทซอร์โบทิกซ์ก่อตั้งปีไหน', kind: 'know', blind: true }).ok, false); assert.equal(V.check({ text: 'ไม่แน่ใจ ค้นแล้วไม่เจอข้อมูลเรื่องนี้', q: 'บริษัทซอร์โบทิกซ์ก่อตั้งปีไหน', kind: 'know', blind: true }).ok, true);
+  assert.equal(V.check({ text: 'ผู้ใช้งานแอปเยอะขึ้นทุกปี เพราะใช้ง่าย', q: 'ทำไมแอปนี้ดัง', kind: 'explain' }).ok, true);
+});
+test('ขอตัวอย่างต่อ ต้องยังอยู่เรื่องเดิม และคำนิยามมีประธาน', async () => {
+  const g = page(), ask = await room(g, { brain: 'off' }), a = await ask('ปัญญาประดิษฐ์คืออะไร'); assert.match(a.text, /^ปัญญาประดิษฐ์เป็น/); await ask('ยกตัวอย่างในชีวิตประจำวันหน่อย'); assert.match(g.Brain.topic.t, /ปัญญาประดิษฐ์/); const b = await (await room(g, { brain: 'off' }))('อียิปต์'); assert.match(b.text, /^อียิปต์เป็นประเทศ/);
+});
