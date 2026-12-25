@@ -16,18 +16,19 @@ permissions:
   contents: write
   pages: write
   id-token: write
-concurrency:
-  group: site
-  cancel-in-progress: false
 jobs:
   site:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
     timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -41,6 +42,8 @@ jobs:
         uses: actions/deploy-pages@v4
   know:
     needs: site
+    concurrency:
+      group: site
     if: ${{ !cancelled() }}   # ดึงคลังความรู้ได้แม้ยังไม่ได้เปิด Pages
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -48,6 +51,8 @@ jobs:
       name: github-pages
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - id: need
         if: github.event.schedule == '43 19 1 * *' || inputs.know || hashFiles('data/know/meta.json') == ''
         run: echo go=1 >> "$GITHUB_OUTPUT"
