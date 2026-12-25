@@ -23,7 +23,8 @@ function draw(m) {
   body(r, b); if (m.at) r.append(el('time', '', hm(m.at))); log.append(r); lastW = m.w;
 }
 function add(m) { const stick = m.w === 'me' || near(); m.at = Date.now(); const was = chat.title; Memory.add(m); draw(m); if (stick) down(); if (chat.title !== was) listChats(); }
-function typing(on, note) { const stick = near(); if (dots && on) { const e = dots.querySelector('em'); if (e.textContent !== (note || '')) e.textContent = note || ''; return; } if (dots) { dots.remove(); dots = null; } if (!on) return; dots = shell('bot'); const b = el('div', 'b ty'), s = el('span'); s.append(el('i'), el('i'), el('i')); b.append(s, el('em', '', note || '')); body(dots, b); dots.setAttribute('aria-hidden', 'true'); log.append(dots); if (stick) down(); }
+function typing(on) { const stick = near(); if (dots && on) return; // รอนานแค่ไหนก็ขึ้นแค่ กำลังพิมพ์
+  if (dots) { dots.remove(); dots = null; } if (!on) return; dots = shell('bot'); const b = el('div', 'b ty'), s = el('span'); s.append(el('i'), el('i'), el('i')); b.append(s, el('em', '', 'กำลังพิมพ์')); body(dots, b); dots.setAttribute('aria-hidden', 'true'); log.append(dots); if (stick) down(); }
 const pace = x => calm() ? 60 : 260 + Math.min(1100, [...x].length * 32) * (.7 + Math.random() * .5);
 async function speak(list, my, extra) { for (let i = 0; i < list.length; i++) { typing(true); await wait(pace(list[i])); if (my !== gen) return false; typing(false); add({ w: 'bot', t: list[i], ...(i === list.length - 1 ? extra : {}) }); } return true; }
 
@@ -34,7 +35,7 @@ async function think(q, my) {
   const cmd = Memory.command(q); if (cmd) { if (cmd.clear) bot.state.name = ''; drawFacts(); return speak([cmd.say], my, {}); }
   const L = Memory.chat().msgs, prev = [...L].reverse().find(m => m.w === 'bot'), r = bot.reply(q); if (r.intent === 'chat_privacy') r.bubbles = PRIV().map(x => x.replace(/\{n\}/g, bot.state.name || 'คุณ')); mem.name = bot.state.name || mem.name; Memory.save(); if (r.silent) return;
   typing(true); ctl = new AbortController(); send.classList.add('stop'); buttons(); const pre = r.pre ? speak([r.pre], my, {}) : null; if (pre && !await pre) return;
-  const a = await Agent.reply(q, { r, msgs: L.slice(0, -1), memory: mem, prev: prev && prev.k, providers: bot.state.care ? [] : brains(), signal: ctl.signal, status: s => { if (my === gen) typing(true, s); }, more: onSite && MORE.test(q.trim()) ? () => Site.more().catch(() => null) : null,
+  const a = await Agent.reply(q, { r, msgs: L.slice(0, -1), memory: mem, prev: prev && prev.k, providers: bot.state.care ? [] : brains(), signal: ctl.signal, more: onSite && MORE.test(q.trim()) ? () => Site.more().catch(() => null) : null,
     bubbles: () => { const c = r.chat && Brain.chat(q); return c ? [c] : r.bubbles; }, log: x => { console.debug('ตรวจไม่ผ่าน', x); if (/[?&]debug/.test(location.search)) add({ w: 'bot', t: 'ตรวจไม่ผ่าน: ' + x.why + '\n' + x.text, k: 'debug', sys: 1 }); } }).catch(e => { console.error(e); return { text: R.webFail.other.join('\n'), error: true, retry: true }; });
   ctl = null; if (my !== gen) return; typing(false); if (a.stopped) return add({ w: 'bot', t: 'Ok หยุดละ' }); if (a.list) return speak(a.list, my, {});
   if (a.site) { onSite = true; Brain.reset(); Research.forget(); } else if (a.kind === 'know') onSite = false;
