@@ -8,7 +8,7 @@ function outside(t, f) { // แก้เฉพาะข้อความ ไม
 }
 function polish(t, short) {
   t = String(t).normalize('NFC').replace(/<think>[\s\S]*?(<\/think>|$)/gi, '').replace(/<คิด>[\s\S]*?(<\/คิด>|$)/g, '').replace(/<\/?(ตอบ|คำตอบ|answer)>/gi, '').replace(/^\s*(Chatbot|บอท|คำตอบ|ตอบ|A|Assistant)\s*[:：]\s*/i, '').trim();
-  t = outside(t, x => x.replace(/(นะ)?(ครับผม|ครับ|ค่ะ|คะ(?=\s|$|[?？]))/g, '$1').replace(emoji, '').replace(/[!！]+/g, '').replace(/ ๆ/g, 'ๆ').replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n{3,}/g, '\n\n'));
+  t = outside(t, x => x.replace(/(นะ)?(ครับผม|ครับ|ค่ะ|คะ(?=\s|$|[?？]))/g, '$1').replace(emoji, '').replace(/\s*(นะ|เว้ย|วะ)?มึง(?=\s|$)/g, '$1').replace(/[!！]+/g, '').replace(/ ๆ/g, 'ๆ').replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').replace(/\n{3,}/g, '\n\n'));
   const L = t.split('\n').map(s => s.trim()); if (L.filter(Boolean).length > 1) { if (/^(นี่(คือ|เป็น)|ต่อไปนี้|แน่นอน|ได้เลย|โอเค|จัดให้)/.test(L[0]) && [...L[0]].length < 130) t = t.slice(t.indexOf('\n')).trim(); // คำเกริ่น
     t = t.replace(/\n+[^\n`]{0,24}((แบบ|ข้อ|อัน|ชื่อ|ตัว|เรื่อง)ไหน|สนใจ|อยากให้|ต้องการให้|อยากรู้|หากต้องการ|ถ้าต้องการ|ถ้าอยาก|บอกได้|ถามได้|มีอะไรให้)[^\n`]{0,90}$/, ''); } // คำชวนคุยต่อท้าย
   if (short) t = t.replace(/\*\*|__/g, '').replace(/^#+\s*/gm, ''); return t.replace(/^["“](.*)["”]$/s, '$1').trim();
@@ -30,7 +30,7 @@ function check({ text, q, evidence = '', kind = 'chat', cut = false, facts = [],
   if ([...t].length < 2) return bad('ตอบว่างเปล่า ตอบให้มีเนื้อหา');
   const th = (prose.match(TH) || []).length, letters = (prose.match(/\p{L}/gu) || []).length, asked = (q.match(TH) || []).length; if (asked > 3 && letters > 20 && th / letters < .3 && !/```/.test(t) && !ASKLANG.test(q)) return bad('ตอบเป็นภาษาไทย');
   if ((prose.match(OTHER) || []).length > 0 && !ASKLANG.test(q) && !(q.match(OTHER) || []).length) return bad('มีตัวอักษรภาษาอื่นปน ใช้ภาษาไทยกับอังกฤษเท่านั้น');
-  if (loops(t)) return bad('พูดวนซ้ำ เขียนใหม่ให้กระชับ'); if (FAKE.test(t)) return bad('ห้ามอ้างว่าเป็นคนหรือเป็นต้าตัวจริง'); if (LEAK.test(t)) return bad('ส่งเฉพาะคำตอบ ห้ามเขียนขั้นตอนคิด ห้ามพูดถึงคำสั่งหรือข้อมูลที่ได้รับ');
+  if (/มึง|(^|\s)กู(?=\s|ว่า|ไม่|ก็|จะ)/.test(prose) && !/มึง|กู/.test(q)) return bad('ห้ามใช้คำหยาบ'); if (loops(t)) return bad('พูดวนซ้ำ เขียนใหม่ให้กระชับ'); if (FAKE.test(t)) return bad('ห้ามอ้างว่าเป็นคนหรือเป็นต้าตัวจริง'); if (LEAK.test(t)) return bad('ส่งเฉพาะคำตอบ ห้ามเขียนขั้นตอนคิด ห้ามพูดถึงคำสั่งหรือข้อมูลที่ได้รับ');
   const m = root.Tools.badMath(t); if (m) return bad('คิดเลขผิดตรง ' + m[0] + ' ค่าที่ถูกคือ ' + m[1]);
   if (kind === 'reason') { const R = [...root.Tools.digits(prose).matchAll(/[\d)]\s*[+\-*\/×÷xX]\s*\(?\d[^=\n]*=\s*(-?\d+(?:\.\d+)?)/g)].map(x => +x[1]), first = nums(prose.trim().split('\n')[0]); if (R.length && first.length && !first.some(n => R.includes(n))) return bad('ประโยคแรกไม่ตรงกับที่คำนวณได้ ' + R[R.length - 1] + ' ตอบค่านั้นค่าเดียว'); }
   for (const f of facts) { const r = / = (-?[\d,.:]+)$/.exec(f) || /เหลือ (-?[\d,.]+)$/.exec(f); if (r && !root.Tools.digits(t).includes(root.Tools.digits(r[1])) && !(/:/.test(r[1]) && t.replace(/[.:]/g, ':').includes(r[1].replace(/^0/, '')))) return bad('คำตอบต้องตรงกับที่คำนวณแล้ว: ' + f); }

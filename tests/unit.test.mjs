@@ -77,3 +77,7 @@ test('โจทย์เล่าเรื่อง: โมเดลตั้ง
   const seen = [], g = page({ net: async (u, o) => { const b = JSON.parse(o.body), sys = b.messages[0].content; seen.push(sys.slice(0, 20)); return says(/^เปลี่ยนโจทย์/.test(sys) ? '12 - 5 + 8' : seen.length < 3 ? 'เหลือ 5 ผล' : 'เหลือ 15 ผล\n12 - 5 + 8 = 15')(); } });
   const a = await (await room(g, { brain: 'own', own: { preset: 'custom', url: 'http://127.0.0.1:1/v1', model: 'x' } }))('แม่มีส้ม 12 ผล ให้พี่ 5 ผล แล้วซื้อเพิ่มอีก 8 ผล เหลือกี่ผล'); assert.match(a.text, /^เหลือ 15 ผล/); assert.ok(g.rejected.some(r => /คำนวณ/.test(r.why)));
 });
+test('ข้อมูลที่ค้นมาไม่ตรง โมเดลตอบจากความรู้ของตัวเอง ไม่บอกว่าข้อมูลไม่มี', async () => {
+  let n = 0; const g = page({ net: async (u, o) => /127/.test(u) ? says(n++ ? 'เพราะน้ำฝนชะเกลือจากหินลงแม่น้ำ แล้วไหลไปสะสมในทะเลนานหลายล้านปี' : 'ไม่รู้เหมือนกัน ข้อมูลที่ให้มามีแค่เรื่องทะเล')() : json({ query: { pages: [] } }) }), a = await (await room(g, { brain: 'own', own: { preset: 'custom', url: 'http://127.0.0.1:1/v1', model: 'x' } }))('ทำไมน้ำทะเลเค็ม'); assert.match(a.text, /ชะเกลือจากหิน/); assert.equal(a.own, true);
+});
+test('ไม่พิมพ์คำหยาบใส่คนแชท', () => { const V = page().Verify; assert.equal(V.check({ text: 'กรรม พักก่อนนะมึง เดี๋ยวก็ผ่านไป', q: 'เซ็งมาก', kind: 'chat' }).text, 'กรรม พักก่อนนะ เดี๋ยวก็ผ่านไป'); assert.equal(V.check({ text: 'ค้นใน กูเกิล ได้เลย', q: 'หาที่ไหน', kind: 'chat' }).ok, true); });
