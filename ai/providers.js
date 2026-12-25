@@ -9,14 +9,15 @@ const retryOf = (r, body) => { const h = +(r.headers.get('retry-after') || 0), m
 
 /* API ที่พูดภาษาเดียวกับ OpenAI: Ollama, Gemini, Groq, OpenRouter, server ของตัวเอง, บริการฟรี */
 function openai({ id, name, url, model, key, every, headers }) {
+  const home = /^https?:\/\/(localhost|127\.|\[::1\])/.test(url); // โมเดลในคอมของตัวเอง ช้ากว่าแต่ไม่มีโควตา
   return {
-    id, name, model, limited: !!every, remote: !/^https?:\/\/(localhost|127\.|\[::1\])/.test(url),
+    id, name, model, limited: !!every, remote: !home,
     wait: () => Math.max(0, next.get(id) - now()),
-    async chat(messages, { max = 700, temp = .5, signal, timeout = 60000 } = {}) {
+    async chat(messages, { max = 700, temp = .5, signal, timeout = home ? 300000 : 60000 } = {}) {
       const c = new AbortController(), z = setTimeout(() => c.abort('timeout'), timeout), stop = () => c.abort('aborted'); if (signal) signal.aborted ? stop() : signal.addEventListener('abort', stop, { once: true });
       try {
         if (every) next.set(id, now() + every * 1000);
-        let r; try { r = await fetch(url, { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}), ...headers }, body: JSON.stringify({ ...(model ? { model } : {}), messages, max_tokens: max, temperature: temp, stream: false, ...(/^https?:\/\/(localhost|127\.|\[::1\])/.test(url) ? { chat_template_kwargs: { enable_thinking: false } } : {}) }) }); }
+        let r; try { r = await fetch(url, { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}), ...headers }, body: JSON.stringify({ ...(model ? { model } : {}), messages, max_tokens: max, temperature: temp, stream: false, ...(home ? { chat_template_kwargs: { enable_thinking: false } } : {}) }) }); }
         catch (e) { if (c.signal.aborted) throw new AIError(c.signal.reason === 'timeout' ? 'timeout' : 'aborted'); throw new AIError('network', String(e && e.message)); }
         const body = await r.text(); if (!r.ok) { const wait = retryOf(r, body); if ([429, 402, 503].includes(r.status)) { next.set(id, now() + (wait || every || 60) * 1000); throw new AIError('limit', body.slice(0, 200), wait || every || 60); } if ([401, 403].includes(r.status)) throw new AIError('auth', body.slice(0, 200)); throw new AIError('server', r.status + ' ' + body.slice(0, 200)); }
         let j; try { j = JSON.parse(body); } catch (e) { throw new AIError('server', body.slice(0, 120)); } const ch = j.choices && j.choices[0], m = ch && ch.message, t = m && (typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map(x => x.text || '').join('') : '');
