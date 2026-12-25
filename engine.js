@@ -133,8 +133,11 @@ const DAY = /(พรุ่งนี้|มะรืน|คืนนี้|เย
 // ข้อความที่ต่อชื่อเพื่อนท้ายประโยคได้
 const NAMEY = new Set(['greet', 'greet_morning', 'miss_you', 'tired', 'achieved', 'exam', 'mishap', 'sad', 'heartbreak', 'failed', 'goodnight', 'bye', 'thanks', 'how_are_you', 'doing_what', 'sleepy', 'sick', 'going_out', 'good_luck', 'happy', 'vent']);
 // พิมพ์มาแค่ชื่อของหรือศัพท์คำเดียว เช่น "volvulus" "เงินเฟ้อ" ถือว่าอยากรู้ว่าคืออะไร
-const CHATTY = /ว่ะ|วะ|อะ|อ่ะ|จ้า|จ๊ะ|นะ|แล้ว|ละ|เลย|ครับ|คับ|ค่ะ|คะ|เนี่ย|อีก|มาก|จัง|สุด|55|กู|มึง|เรา|ฉัน|ผม|หนู|แก|เธอ|ต้า|ไป|มา|กิน|นอน|ทำ|ยุ|อยู่|ได้|ไม่|จะ|อยาก|ต้อง|เพิ่ง|กำลัง|โดน|ให้|รอ|เบื่อ|เหนื่อย|ง่วง|หิว|เหงา|โอ๊ย|เฮ้อ|เห้ย|อื้อ|ใช่|ดี|จริง/;
+const CHATTY = /วันนี้|โคตร|ติด|เมื่อ|ว่ะ|วะ|อะ|อ่ะ|จ้า|จ๊ะ|นะ|แล้ว|ละ|เลย|ครับ|คับ|ค่ะ|คะ|เนี่ย|อีก|มาก|จัง|สุด|55|กู|มึง|เรา|ฉัน|ผม|หนู|แก|เธอ|ต้า|ไป|มา|กิน|นอน|ทำ|ยุ|อยู่|ได้|ไม่|จะ|อยาก|ต้อง|เพิ่ง|กำลัง|โดน|ให้|รอ|เบื่อ|เหนื่อย|ง่วง|หิว|เหงา|โอ๊ย|เฮ้อ|เห้ย|อื้อ|ใช่|ดี|จริง/;
 const isTerm = (raw, n) => { const t = raw.trim().replace(/[?？.!]+$/, ''); if (/^.{2,40}\s*(คือ|หมายถึง|แปลว่า)$/.test(t)) return true; if (/^[a-z][a-z0-9 .\-']{3,40}$/i.test(t)) return t.split(/\s+/).length <= 4; return /^[ก-๙]{4,28}$/.test(t) && !CHATTY.test(t); };
+// เรื่องความรู้ทั่วไปที่โมเดลเล็กชอบเข้าใจว่าเป็นงานอดิเรก
+const WORLD = new Set(['wonders', 'great_wall', 'freediving', 'dive_depth', 'guitar', 'keyboard', 'instrument', 'badminton', 'swimming', 'sport', 'rubik', 'chinese', 'travel', 'pet', 'fav_food', 'fav_drink', 'fav_music', 'fav_movie', 'fav_game', 'xmas', 'newyear', 'songkran', 'sea_mountain', 'nsfw', 'story']);
+const PLAINWORD = /^(นอน|กิน|ไป|มา|รัก|หิว|ง่วง|เบื่อ|เหงา|เครียด|ฝนตก|ฝน|ร้อน|หนาว|สวย|หล่อ|บอท|เกม|เพื่อน|แฟน|แม่|พ่อ|ข้าว|น้ำ|งาน|เงิน|ว่าง|สู้|ดี|แย่|เศร้า|โกรธ|กลัว|ฝัน|จบ|พอ|หยุด|ใช่|ไม่|ok|hi|hello|bye|yes|no|lol|good)$/;
 const CLOSE = new Set(['thanks', 'bye', 'goodnight', 'ack', 'laugh', 'wow', 'greet', 'greet_morning', 'praise_bot', 'insult', 'sorry', 'are_you_bot', 'who_are_you', 'talk_human', 'chat_privacy', 'money_borrow', 'flirt', 'nsfw']);
 
 /* ---------- 3. dialog ---------- */
@@ -179,11 +182,11 @@ function create(R, opt = {}) {
     if (!NAMEY.has(r.intent) || !r.bubbles.length) return; const h = now().getHours(), d = now().toDateString();
     if (S.name && rnd() < .8 && !r.bubbles.some(b => b.includes(S.name)) && [...r.bubbles[0]].length < 26) r.bubbles[0] += ' ' + S.name;
     if (h < 5 && S.night !== d && rnd() < .5) { S.night = d; r.bubbles.push(R.late); }
-    else if (!S.name && !S.asked && !S.pend && S.turns > 1 && rnd() < .5) { S.asked = true; S.pend = { k: 'name' }; r.bubbles.push(R.askName); }
+    else if (!S.name && !S.asked && !S.pend && S.turns > 1 && S.turns - S.webAt > 4 && rnd() < .5) { S.asked = true; S.pend = { k: 'name' }; r.bubbles.push(R.askName); }
   }
   // ตอบต่อจากสิ่งที่บอทเพิ่งถามไป
   function carry(p, raw, n, q) {
-    if (p.k === 'name') { if (/ไม่บอก|ความลับ|ไม่อยากบอก/.test(n)) return out(['Ok ไม่เปนไร'], { intent: 'noname' }); return !q && raw.split(/\s+/).length <= 2 && [...raw].length < 9 && !['ack', 'laugh', 'no', 'dunno', 'thanks', 'greet'].includes(classify(raw).p > .8 ? classify(raw).id : '') && setName(raw) ? say('named') : null; }
+    if (p.k === 'name') { if (opt.known && opt.known(raw)) return null; if (/ไม่บอก|ความลับ|ไม่อยากบอก/.test(n)) return out(['Ok ไม่เปนไร'], { intent: 'noname' }); return !q && raw.split(/\s+/).length <= 2 && [...raw].length < 9 && !['ack', 'laugh', 'no', 'dunno', 'thanks', 'greet'].includes(classify(raw).p > .8 ? classify(raw).id : '') && setName(raw) ? say('named') : null; }
     if (p.k === 'choose') { if (p.t === 'buy') return web(p.q + ' (' + raw + ')', 'choose', { pick: 1 }); return q ? null : from('backThen', 'choose'); }
     if (q) return null;
     if (p.k === 'exam') return from('exam2', 'exam', { k: 'exam2' });
@@ -233,6 +236,11 @@ function create(R, opt = {}) {
     const c = calc(raw); if (c) return out(c.bad ? ['หารศูนย์ไม่ได้'] : [c.v], { intent: 'math' });
 
     const k = classify(raw), q = isQ(raw, n) || ASK.test(n), ta = TA.test(n), fact = FACT.test(n) && !ta;
+    const mine = ta || /^(เล่น|ดำน้ำ|ว่ายน้ำ|เลี้ยง).{0,18}(ไหม|มั้ย|ปะ|ป่าว|เปล่า)$|ชอบ|เคย|ถนัด|เป็นไหม|เป็นมั้ย|เล่นไหม|เล่นมั้ย|เวลาว่าง/.test(n);
+    // เป็นชื่อเรื่องที่มีในคลังความรู้ หรือเป็นความรู้ทั่วไป: ไปค้น ไม่ใช่ปัดตก
+    if (!mine && opt.known && !PLAINWORD.test(n) && opt.known(raw) && !(k.p > .8 && !WORLD.has(k.id) && !TOPIC.has(k.id) && k.id !== 'none')) return web(raw, 'term', { bare: true });
+    if (!mine && WORLD.has(k.id) && k.p > .3 && [...n].length > 2) return web(raw, k.id);
+    if (S.turns - S.webAt <= 3 && /^(หมายถึง|ไม่ใช่|คนละ|เอาเรื่อง|เอาเกี่ยวกับ|เอาแบบ|สรุป|แล้วสรุป|ขยายความ|ยกตัวอย่าง)/.test(raw.trim())) return web(raw, 'more');
     const strong = k.id !== 'none' && k.p > .62, near = k.id !== 'none' && k.p > .3 && k.p > k.p2 * 1.5 && k.cover > .9;
     const inWeb = S.turns - S.webAt <= 3;
     // เพื่อนให้ช่วยเลือก: ถามกลับก่อน

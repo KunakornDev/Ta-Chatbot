@@ -4,7 +4,7 @@
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-const UA = 'TaChatbot/1.0 (https://github.com/KunakornDev/Ta-Chatbot)', OUT = new URL('../data/', import.meta.url), PER = 100, MAX = 14000;
+const UA = 'TaChatbot/1.0 (https://github.com/KunakornDev/Ta-Chatbot)', OUT = new URL('../data/', import.meta.url), PER = 100, MAX = 16000, KNOW_VERSION = 2;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function get(u, as = 'json') {
   for (let i = 0; ; i++) {
@@ -30,9 +30,9 @@ export async function popular(months = 12) { // หน้าไทยที่�
   }
   return S;
 }
-export async function vital() { // เรื่องพื้นฐานที่ทุกภาษาควรมี แล้วเอาชื่อหน้าไทย
+export async function vital(level) { // เรื่องพื้นฐานที่ทุกภาษาควรมี แล้วเอาชื่อหน้าไทย
   const P = [], S = new Set();
-  for (const pre of ['Vital articles/Level 4/', 'Vital articles/Level 5/'])
+  for (const pre of ['Vital articles/Level ' + level + '/'])
     for await (const q of pages('en', { list: 'allpages', apprefix: pre, apnamespace: 4, apfilterredir: 'nonredirects', aplimit: 500 })) for (const x of q.allpages || []) if (!/removed|archive|alerts|candidates|draft|nav bar|Level 5\/(People|Geography\/Cities)/i.test(x.title)) P.push(x.title);
   if (!P.length) console.log('เตือน: Wikipedia ย้ายหน้ารายการเรื่องพื้นฐาน ต้องแก้ชื่อใน vital()');
   for (const t of new Set(P)) for await (const q of pages('en', { titles: t, generator: 'links', gplnamespace: 0, gpllimit: 500, prop: 'langlinks', lllang: 'th', lllimit: 500 })) for (const x of q.pages || []) if (x.langlinks) S.add(x.langlinks[0].title);
@@ -57,11 +57,11 @@ const line = s => String(s || '').replace(/[\t\n|]+/g, ' ').trim();
 export function pack(L) { // ดัชนีหนึ่งไฟล์ เนื้อหาแบ่งไฟล์ละ 100 เรื่อง หน้าเว็บโหลดเฉพาะส่วนที่ใช้
   const files = { 'index.txt': L.map(m => [line(m.t), line(m.e), [...new Set(m.a.map(line))].filter(a => a && a !== m.t).slice(0, 12).join('|')].join('\t')).join('\n') };
   for (let i = 0; i < L.length; i += PER) files[i / PER + '.json'] = JSON.stringify(L.slice(i, i + PER).map(m => [m.q || '', m.x]));
-  files['meta.json'] = JSON.stringify({ built: new Date().toISOString(), n: L.length, per: PER, source: 'Wikipedia ภาษาไทย CC BY-SA 4.0' }); return files;
+  files['meta.json'] = JSON.stringify({ v: KNOW_VERSION, built: new Date().toISOString(), n: L.length, per: PER, source: 'Wikipedia ภาษาไทย CC BY-SA 4.0' }); return files;
 }
 async function know() {
-  const pop = await popular(); console.log('คนอ่านเยอะ', pop.size); const med = await medical(); console.log('แพทย์และใกล้ตัว', med.size); const vit = await vital(); console.log('พื้นฐาน', vit.size);
-  const T = [...new Set([...[...pop].sort((a, b) => b[1] - a[1]).map(x => x[0]), ...med, ...vit])].filter(t => !SKIP.test(t)).slice(0, MAX * 1.15), L = [], seen = new Set();
+  const pop = await popular(); console.log('คนอ่านเยอะ', pop.size); const v4 = await vital(4); console.log('พื้นฐาน', v4.size); const near = await medical(1); console.log('แพทย์และใกล้ตัว', near.size); const v5 = await vital(5); console.log('พื้นฐานเพิ่ม', v5.size);
+  const T = [...new Set([...[...pop].sort((a, b) => b[1] - a[1]).map(x => x[0]), ...v4, ...near, ...v5])].filter(t => !SKIP.test(t)).slice(0, MAX * 1.15), L = [], seen = new Set();
   for (let i = 0; i < T.length && L.length < MAX; i += 20) { for (const m of await intros(T.slice(i, i + 20))) if (!seen.has(m.t)) { seen.add(m.t); L.push(m); } if (i % 1000 === 0) console.log(i + '/' + T.length, L.length); }
   if (L.length < 1500) throw new Error('ได้มาแค่ ' + L.length + ' เรื่อง น้อยผิดปกติ ไม่เขียนทับของเดิม');
   const dir = new URL('know/', OUT); await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true }); for (const [f, s] of Object.entries(pack(L))) await writeFile(new URL(f, dir), s); console.log('เสร็จ', L.length, 'เรื่อง');

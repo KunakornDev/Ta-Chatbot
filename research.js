@@ -92,7 +92,7 @@ async function stored(ph) { // ตรงเป๊ะ > มีคำนั้น�
   const D = await know(); if (!D || !ph.length) return []; const all = nk(ph.join('')), hit = new Map(), put = (i, v) => { if ((hit.get(i) || 0) < v) hit.set(i, v); };
   if (D.M.has(all)) put(D.M.get(all), 3);
   if (ph.length > 1) for (const p of ph) if (nk(p).length > 2 && D.M.has(nk(p))) put(D.M.get(nk(p)), 1.6 - ph.indexOf(p) * .1);
-  if (!hit.size && all.length > 3) { const near = [], g = new Set(); for (let i = 0; i < all.length - 1; i++) g.add(all.slice(i, i + 2)); for (const k of D.keys) { if (Math.abs(k.length - all.length) > Math.max(6, all.length * .6)) continue; if (k.length > 3 && (k.includes(all) || all.includes(k))) { near.push([k, .8 + .5 * Math.min(k.length, all.length) / Math.max(k.length, all.length)]); continue; } let c = 0; for (const b of g) if (k.includes(b)) c++; if (c / g.size > .55) { const v = dice(k, all); if (v > .62) near.push([k, v]); } } near.sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([k, v]) => put(D.M.get(k), v)); }
+  if (!hit.size && all.length > 3) { const near = [], g = new Set(); for (let i = 0; i < all.length - 1; i++) g.add(all.slice(i, i + 2)); for (const k of D.keys) { if (Math.abs(k.length - all.length) > Math.max(6, all.length * .6)) continue; if (k.length > 3 && (k.includes(all) || (all.includes(k) && k.length / all.length > .72))) { near.push([k, .55 + .5 * Math.min(k.length, all.length) / Math.max(k.length, all.length)]); continue; } let c = 0; for (const b of g) if (k.includes(b)) c++; if (c / g.size > .55) { const v = dice(k, all); if (v > .62) near.push([k, v]); } } near.sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([k, v]) => put(D.M.get(k), v)); }
   const out = []; for (const [i, v] of [...hit].sort((a, b) => b[1] - a[1]).slice(0, 4)) { const x = await text(i); if (x) out.push({ title: D.L[i].t, enTitle: D.L[i].e || undefined, extract: x[1], qid: x[0], lang: 'th', score: v, kept: true }); } return out;
 }
 async function candidates(q, ph) {
@@ -258,17 +258,22 @@ async function follow(q, id) {
   if (['miss', 'wiki'].includes(C.kind) && np.length && np.length <= 2 && q.length < 34 && !/คือ|ใคร|กี่|เท่าไ|เมื่อไ|ที่ไหน|ทำไม|ราคา|ข่าว/.test(q) && (C.kind === 'miss' || /(ไง|น่ะ|อะ|นะ|สิ|ดิ)$|^(แบบ|หมายถึง|ใน|ทาง|ด้าน|อัน|ของ|ตัว)/i.test(q))) { const p = C, a = (await byWiki(p.q + ' ' + q, [...p.ph, ...np]).catch(() => null)) || (await byWiki(q, np).catch(() => null)); if (a && p.page && C.page && C.page.title === p.page.title) { C = p; const y = await simple(p.page).catch(() => null); if (y) { told(y.lines); return { lines: ['ใช่ อันนี้แหละ', ...y.lines], src: y.src }; } const x = await more(1); return { lines: ['ใช่ อันนี้แหละ', ...x], src: from(p.page) }; } if (a) return a; C = p; }
   return null;
 }
-async function answer(raw, id) {
+async function direct(raw, id) {
   const q = clean(raw), ph = phrases(q); let m; NET = { ok: 0, bad: 0 };
   if (/(วิธี|สูตร|ทำ|ผลิต|ประกอบ).{0,12}(ระเบิด|ยาบ้า|ยาไอซ์|ยาเค|อาวุธ|สารพิษ|ปืน)/.test(q)) return { lines: ['เรื่องนี้ไม่หาให้นะ'], src: [] };
   if (C && C.kind === 'ask') { const c = C; C = null; const p = placeOf(q) || q, w = await weather(c.q, p).catch(() => null); if (w) { C = { kind: 'weather', q: c.q, place: p }; return w; } }
-  const f = await follow(q, id); if (f) return f;
+  if (C && ['weather', 'fx', 'coin', 'gold', 'fact'].includes(C.kind) && /^(แล้ว|ละ|ส่วน)/.test(q)) { const f = await follow(q, id).catch(() => null); if (f) return f; }
   const tl = toTranslate(q); if (tl) { const x = await tr(tl.t, tl.a, tl.b); C = { kind: 'tr', q, ph }; return { lines: [x], src: [{ t: 'MyMemory', u: 'https://mymemory.translated.net/' }], work: true }; }
   if (/อากาศ(?!ยาน|สะอาด)|ฝน.{0,4}ตก|พยากรณ์|อุณหภูมิ|หนาวไหม|หนาวมั้ย|ร้อนไหม|ฝุ่น|pm ?2\.?5|weather/i.test(q) && !/คืออะไร|คือไร|เกิดจาก|ทำไม|มลพิษ/.test(q)) { const p = placeOf(q); if (!p) { C = { kind: 'ask', q }; return { lines: ['จังหวัดไหนอะ'], src: [], ask: true }; } const w = await weather(q, p); if (w) { C = { kind: 'weather', q, place: p }; return w; } }
   if (/ทอง/.test(q) && /ราคา|บาทละ|เท่าไ|กี่บาท|วันนี้|ตอนนี้/.test(q) && !/ทองแดง|ปลาทอง|อ่างทอง|ทองหล่อ|เหรียญทอง/.test(q)) { C = { kind: 'gold', q, ph: ['ราคาทอง'] }; return gold(); }
   const co = COIN.find(c => c[1].test(q)); if (co && !/คือ|ทำไม|เพราะ|แนวโน้ม|จะขึ้น|ข่าว|ภาษี/.test(q)) { C = { kind: 'coin', q, ph }; return coin(co); }
   const cu = CUR.slice().reverse().find(c => c[1].test(q)); if (cu && (FXQ.test(q) || /^[\d,. ]+\s*[^\d\s]+\s*(เท่าไ|กี่)/.test(q))) { C = { kind: 'fx', q, ph }; return fx(q, cu); }
   for (const r of FACTS) if ((m = r[0].exec(q))) { if (/^P(6|35)$/.test(r[1]) && !/ใคร|ชื่อ|ตอนนี้|ปัจจุบัน/.test(q)) continue; const s = subj(m[1] || m[2] || '') || r[3]; if (!s) continue; const a = await fact(q, r, s).catch(() => null); if (a) { C = { kind: 'fact', q, ph, rule: r }; return a; } }
+  return null;
+}
+async function answer(raw, id) {
+  const got = await direct(raw, id); if (got) return got; const q = clean(raw), ph = phrases(q);
+  const f = await follow(q, id); if (f) return f;
   if (/คือใคร|เป็นใคร|ใครคือ/.test(q)) return (await byWiki(q, ph).catch(() => null)) || miss(q, ph);                     // ชื่อคน: ใช้เฉพาะสารานุกรม ไม่ไปค้นข่าวหาคนทั่วไป
   if (/(^|\s)(ข่าว|news)/i.test(q) && !ph.length) return (await byNews(q, ['ไทย'])) || miss(q, ph);
   const def = /คือ(อะไร|ไร)|หมายถึง|แปลว่า|what is|ความหมาย|ประวัติ|เกิดจาก|ต่างกัน|ต่างจาก|ทำไม/i.test(q);
@@ -279,5 +284,7 @@ async function answer(raw, id) {
   if (w) return w; return (await byNews(q, ph, { any: def }).catch(() => null)) || miss(q, ph);
 }
 async function ask(raw, id) { const a = await answer(raw, id).catch(e => { if (NET.bad && !NET.ok) throw new Error('blocked'); throw e; }); if (a.miss && NET.bad && !NET.ok) throw new Error('blocked'); return a; } // ออกเน็ตไม่ได้เลย ห้ามบอกว่าหาไม่เจอ
-root.Research = { answer: ask, warm: () => { know(); }, stored, phrases, chunks, choose, head, pickNews, toTranslate, subj, FACTS, reset() { C = null; }, ctx: () => C };
+async function headlines(q) { const ph = phrases(q); let L = await news(ph.join(' ') || 'ไทย', 14).catch(() => []); if (L.length < 3) L = L.concat(await news(ph.slice(0, 2).join(' ') || 'ไทย', 60).catch(() => [])); return pickNews(L, ph, 8).map(x => ({ t: head(x.t), s: x.s, u: x.u, day: day(x.d) })); }
+const knownNow = s => !!(K && K.M.has(nk(clean(s).replace(/\s*(คือ|คืออะไร|คือไร|หน่อย|อะ|นะ|ครับ|คับ|ค่ะ|คะ)$/g, ''))));
+root.Research = { direct, headlines, known: knownNow, forget() { C = null; }, answer: ask, warm: () => { know(); }, stored, phrases, chunks, choose, head, pickNews, toTranslate, subj, FACTS, reset() { C = null; }, ctx: () => C };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -83,9 +83,10 @@ dialog::backdrop{background:#0009}
   <h3>แชทในเครื่องนี้</h3><div class="row"><button id="reset" class="sec" type="button">ล้างแชทแล้วเริ่มใหม่</button></div>
 </div></dialog>
 
-<script src="engine.js?v=519af10f"></script>
-<script src="replies.js?v=519af10f"></script>
-<script src="research.js?v=519af10f"></script>
+<script src="engine.js?v=8ce3bacf"></script>
+<script src="replies.js?v=8ce3bacf"></script>
+<script src="research.js?v=8ce3bacf"></script>
+<script src="brain.js?v=8ce3bacf"></script>
 <script>
 {
 const $ = id => document.getElementById(id), R = TA_REPLIES, wait = ms => new Promise(r => setTimeout(r, ms)), KEY = 'tachat.v1';
@@ -124,6 +125,11 @@ async function speak(list, my, extra) { for (let i = 0; i < list.length; i++) { 
 
 /* ---------- ค้นเน็ตแล้วตอบบับเบิลเดียว พร้อมบอกว่าเอามาจากไหน ---------- */
 const siteName = u => { try { const h = new URL(u).hostname.replace(/^(www|m|amp)\./, ''); return /wikipedia\.org$/.test(h) ? 'Wikipedia' : h; } catch (e) { return ''; } };
+async function smallTalk(r, my) { // ประโยคที่โมเดลเล็กไม่เข้าใจ ให้ตัวเรียบเรียงช่วย ถ้าใช้ไม่ได้ค่อยตอบแบบเดิม
+  typing(true); const t = await Brain.chat(r.q, talkLog()).catch(() => null); if (my !== gen) return; typing(false);
+  if (t === 'SEARCH') return search({ web: true, q: r.q, id: 'none' }, my); return speak(t ? [t] : r.bubbles, my, {});
+}
+const talkLog = () => msgs.filter(m => m.t).slice(-9, -1).map(m => ({ w: m.w, t: m.t }));
 async function search(r, my) {
   if (r.pre) { if (!await speak([r.pre], my, {})) return; }
   typing(true); ctl = new AbortController();
@@ -132,7 +138,7 @@ async function search(r, my) {
   if (a.fail) return speak(R.webFail[a.fail] || R.webFail.other, my, { q: r.q, ...(a.go ? { go: a.go } : {}) });
   if (r.bare && a.miss) return speak([R.termMiss], my, { q: r.q, ...(a.go ? { go: a.go } : {}) });
   const text = bot.fromWeb(a.text, a.ask); if (!text) return speak(R.webFail.other, my, { q: r.q });
-  const seen = new Set(), src = (a.src || []).filter(s => s && /^https?:\/\//.test(s.u)).map(s => ({ u: String(s.u), t: String(s.t || siteName(s.u)).slice(0, 40) })).filter(s => !seen.has(s.t) && seen.add(s.t)).slice(0, 3);
+  const seen = new Set(), src = (a.src || []).filter(s => s && /^https?:\/\//.test(s.u)).map(s => ({ u: String(s.u), t: String(s.t || siteName(s.u)).slice(0, 60) })).filter(s => !seen.has(s.t) && seen.add(s.t)).slice(0, 3);
   add({ w: 'bot', t: text, ...(src.length && !a.miss ? { src } : {}), ...(a.miss ? { q: r.q } : {}), ...(a.go ? { go: a.go } : {}) });
   if (a.unsourced) await speak(['อันนี้ไม่มีที่มานะ เช็กอีกทีด้วย'], my, {});
 }
@@ -140,7 +146,12 @@ async function search(r, my) {
 const getSample = () => null;
 async function find(r, signal) {
   const stop = new Promise(ok => signal.addEventListener('abort', () => ok({ fail: 'cancelled' })));
-  const work = Research.answer(r.q, r.id).then(a => ({ text: a.lines.join('\n'), src: a.src, miss: a.miss, go: a.go, ask: a.ask })).catch(e => ({ fail: navigator.onLine === false ? 'offline' : e.message === 'blocked' ? 'blocked' : 'other', go: { t: 'ลองค้นต่อใน Google', u: 'https://www.google.com/search?q=' + encodeURIComponent(r.q) } }));
+  const old = a => ({ text: a.lines.join('\n'), src: a.src, miss: a.miss, go: a.go, ask: a.ask });
+  const work = (async () => {
+    const d = await Research.direct(r.q, r.id).catch(() => null); if (d) return old(d); // อากาศ เงิน ทอง แปล: ตัวเลขตรงจากแหล่ง
+    if (!bot.state.care) { const b = await Brain.answer(r.q, r.id, talkLog()).catch(() => null); if (b) { Research.forget(); return b; } }
+    return old(await Research.answer(r.q, r.id));
+  })().catch(e => ({ fail: navigator.onLine === false ? 'offline' : e.message === 'blocked' ? 'blocked' : 'other', go: { t: 'ลองค้นต่อใน Google', u: 'https://www.google.com/search?q=' + encodeURIComponent(r.q) } }));
   return Promise.race([work, stop]);
 }
 
@@ -148,7 +159,7 @@ async function pump() {
   if (busy) return; busy = true; const my = gen;
   while (queue.length && my === gen) { const j = queue.shift(), r = bot.reply(j.t);
     if (bot.state.care && !careAt) careAt = Date.now();
-    if (r.web) await search(r, my); else if (!r.silent) await speak(r.bubbles, my, r.unknown && r.q ? { q: r.q, ...(r.slot ? { slot: r.slot } : {}) } : {});
+    if (r.web) await search(r, my); else if (r.chat && window.Brain && !bot.state.care) await smallTalk(r, my); else if (!r.silent) await speak(r.bubbles, my, r.unknown && r.q ? { q: r.q, ...(r.slot ? { slot: r.slot } : {}) } : {});
     if (my !== gen) break; n++;
   }
   if (my === gen) { busy = false; if (queue.length) pump(); }
@@ -158,7 +169,7 @@ $('f').onsubmit = e => { e.preventDefault(); send(t.value); t.value = ''; grow()
 function grow() { t.style.height = 'auto'; t.style.height = Math.min(128, t.scrollHeight) + 'px'; $('s').disabled = !t.value.trim(); }
 t.oninput = () => { grow(); persist(); };
 t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('f').requestSubmit(); } };
-function reset() { gen++; queue.length = 0; if (ctl) ctl.abort(); typing(false); busy = false; msgs = []; n = 0; Research.reset(); careAt = 0; lastW = lastDay = ''; log.textContent = ''; newBot({}); persist(); }
+function reset() { gen++; queue.length = 0; if (ctl) ctl.abort(); typing(false); busy = false; msgs = []; n = 0; Research.reset(); Brain.reset(); careAt = 0; lastW = lastDay = ''; log.textContent = ''; newBot({}); persist(); }
 $('reset').onclick = () => { $('teach').close(); reset(); };
 
 /* ---------- สอนบอท: เจ้าของแตะชื่อ Ta ---------- */
@@ -197,8 +208,8 @@ $('tsave').onclick = async () => { const q = $('tq').value.trim(), a = $('ta').v
 
 
 /* ---------- เริ่ม ---------- */
-function newBot(s) { bot = TaBot.create(R, { name: s.name || '', mem: s.mem && typeof s.mem === 'object' ? s.mem : {} }); bot.state.care = s.care && Date.now() - (s.careAt || 0) < 864e5 ? s.care : 0; careAt = bot.state.care ? s.careAt : 0; bot.state.asked = !!s.asked; bot.teach(docs); }
-async function brain() { for (let i = 0; i < 3; i++) { try { const r = await fetch('model.json?v=519af10f'); if (!r.ok) throw 0; TaBot.load(await r.json()); Research.warm(); ready = true; pump(); return; } catch (e) { await wait(900 * (i + 1)); } } toast('โหลดบอทไม่ขึ้น ลองเปิดหน้านี้ใหม่'); }
+function newBot(s) { bot = TaBot.create(R, { known: s => !!(window.Research && Research.known && Research.known(s)), name: s.name || '', mem: s.mem && typeof s.mem === 'object' ? s.mem : {} }); bot.state.care = s.care && Date.now() - (s.careAt || 0) < 864e5 ? s.care : 0; careAt = bot.state.care ? s.careAt : 0; bot.state.asked = !!s.asked; bot.teach(docs); }
+async function brain() { for (let i = 0; i < 3; i++) { try { const r = await fetch('model.json?v=8ce3bacf'); if (!r.ok) throw 0; TaBot.load(await r.json()); Research.warm(); ready = true; pump(); return; } catch (e) { await wait(900 * (i + 1)); } } toast('โหลดบอทไม่ขึ้น ลองเปิดหน้านี้ใหม่'); }
 async function shared() {
   if (!window.claude || !claude.use) return;
   const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]); db = d; owner = !!(u && await u.isOwner());

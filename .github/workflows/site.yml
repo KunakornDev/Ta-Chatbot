@@ -54,8 +54,11 @@ jobs:
         with:
           ref: main
       - id: need
-        if: github.event.schedule == '43 19 1 * *' || inputs.know || hashFiles('data/know/meta.json') == ''
-        run: echo go=1 >> "$GITHUB_OUTPUT"
+        env:
+          ASKED: ${{ github.event.schedule == '43 19 1 * *' || inputs.know }}
+        run: |
+          v=$(grep -o 'KNOW_VERSION = [0-9]*' tools/build-data.mjs | tr -dc 0-9)
+          if [ "$ASKED" = true ] || ! grep -q "\"v\":$v," data/know/meta.json 2>/dev/null; then echo go=1 >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
         if: steps.need.outputs.go
         with:
