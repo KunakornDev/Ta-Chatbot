@@ -175,7 +175,7 @@ async function weather(q, place) {
   if (/ฝุ่น|pm/i.test(q)) { const a = await get('https://air-quality-api.open-meteo.com/v1/air-quality?' + at + '&current=pm2_5&timezone=auto'), v = a.current.pm2_5; return { lines: [g.name + 'ตอนนี้ PM2.5 ราวๆ ' + num(v) + ' ไมโครกรัม', v <= 15 ? 'อากาศดี ออกไปได้เลย' : v <= 37.5 ? 'พอไหว ไม่ได้แย่มาก' : v <= 75 ? 'เริ่มแย่ละ ใส่แมสก์ด้วย' : 'แย่มาก อยู่ในห้องดีกว่า'], src }; }
   const w = await get('https://api.open-meteo.com/v1/forecast?' + at + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&current=temperature_2m,weather_code&timezone=auto&forecast_days=3');
   const i = /มะรืน/.test(q) ? 2 : /พรุ่งนี้|tomorrow/.test(q) ? 1 : 0, d = w.daily, p = d.precipitation_probability_max[i], when = ['วันนี้', 'พรุ่งนี้', 'มะรืน'][i];
-  return { lines: [g.name + when + SKY(d.weather_code[i]) + ' ' + num(d.temperature_2m_min[i]) + ' ถึง ' + num(d.temperature_2m_max[i]) + ' องศา', p >= 60 ? 'โอกาสฝน ' + p + '% พกร่มเลย' : p >= 30 ? 'โอกาสฝน ' + p + '% พกร่มไว้ก็ดี' : 'โอกาสฝนแค่ ' + p + '% น่าจะไม่ตก', ...(i ? [] : ['ตอนนี้ ' + num(w.current.temperature_2m) + ' องศา'])], src };
+  return { lines: [g.name + when + SKY(d.weather_code[i]) + ' ' + num(d.temperature_2m_min[i]) + ' ถึง ' + num(d.temperature_2m_max[i]) + ' องศา', p < 5 ? 'ไม่น่ามีฝน' : p >= 60 ? 'โอกาสฝน ' + p + '% พกร่มเลย' : p >= 30 ? 'โอกาสฝน ' + p + '% พกร่มไว้ก็ดี' : 'โอกาสฝนแค่ ' + p + '% น่าจะไม่ตก', ...(i ? [] : ['ตอนนี้ ' + num(w.current.temperature_2m) + ' องศา'])], src };
 }
 const CUR = [['USD', /ดอลลาร์?(?!ออส|สิง|ฮ่อง|แคน|ไต้)|ดอล(?!ฟ)|usd|เหรียญสหรัฐ/i, 'ดอลลาร์'], ['EUR', /ยูโร|eur/i, 'ยูโร'], ['JPY', /เยน|jpy|yen/i, 'เยน'], ['GBP', /ปอนด์|gbp/i, 'ปอนด์'], ['CNY', /หยวน|cny|rmb/i, 'หยวน'], ['KRW', /วอน|krw/i, 'วอน'], ['HKD', /ฮ่องกง|hkd/i, 'ดอลลาร์ฮ่องกง'], ['SGD', /สิงคโปร์|sgd/i, 'ดอลลาร์สิงคโปร์'], ['AUD', /ออสเตรเลีย|aud/i, 'ดอลลาร์ออสเตรเลีย'], ['TWD', /ไต้หวัน|twd/i, 'ดอลลาร์ไต้หวัน'], ['EGP', /ปอนด์อียิปต์|egp/i, 'ปอนด์อียิปต์'], ['INR', /รูปี|inr/i, 'รูปี'], ['VND', /ดอง(?!แช)|vnd/i, 'ดอง'], ['CHF', /ฟรังก์|chf/i, 'ฟรังก์สวิส']];
 const FXQ = /กี่บาท|เป็นบาท|ค่าเงิน|เรท|อัตราแลก|แลกเงิน|เท่ากับกี่|to thb/i;
@@ -211,9 +211,9 @@ async function byWiki(q, ph, strict) {
   if (/ต่างกัน|ต่างจาก|เทียบ|vs/i.test(q) && ph.length === 2) { const a = [], src = []; for (const p of ph) { const c = (await candidates(p, [p]))[0]; if (c && c.score >= .9) { a.push(p + ': ' + (await linesOf(c, '', [p]))[0]); src.push(...from(c)); C = { kind: 'wiki', q, ph, page: c, alt: [] }; } } if (a.length === 2) return { lines: a, src }; }
   const L = await candidates(q, ph), c = L[0]; if (!c || c.score < (strict ? 1.15 : .6)) return null;
   const core = c.title.replace(/ \(.*\)$/, ''), sure = c.score >= 1.15 || (c.score >= .9 && ph.some(p => p.includes(core) || core.includes(p))), x = await linesOf(c, q, ph); if (!x.length) return null; open(c, q, ph, L.slice(1, 4).filter(y => y.score > .4), !sure);
-  if (/ทำไม|เพราะอะไร|สาเหตุ|เกิดจาก|why/i.test(q) && !x.some(y => /เพราะ|เกิดจาก|สาเหตุ|ทำให้/.test(y))) { const w = toks(ph), b = (await because().catch(() => [])).filter(y => w.some(k => y.includes(k))); if (b.length) x.push(...told(b)); else { const e = await whyEn(q).catch(() => null); if (e) { open({ ...e.p, S: sents(e.p.extract), used: new Set() }, q, ph, []); return { lines: await thai(e.y, ''), src: from(e.p) }; } return { lines: [...x, 'แต่ที่ค้นมาไม่ได้บอกเหตุผลไว้อะ'], src: from(c), go: google(q) }; } }
+  if (/ทำไม|เพราะอะไร|สาเหตุ|เกิดจาก|why/i.test(q) && !x.some(y => /เพราะ|เกิดจาก|สาเหตุ|ทำให้/.test(y) && about(y, ph) >= .6)) { const b = (await because(y => about(y, ph) >= .6).catch(() => [])); if (b.length) x.push(...told(b)); else { const e = await whyEn(q).catch(() => null); if (e) { open({ ...e.p, S: sents(e.p.extract), used: new Set() }, q, ph, []); return { lines: await thai(e.y, ''), src: from(e.p) }; } return { lines: [...x, 'แต่ที่ค้นมาไม่ได้บอกเหตุผลไว้อะ'], src: from(c), go: google(q) }; } }
   const said = ph.some(p => c.title.toLowerCase().includes(p.toLowerCase()) || p.toLowerCase().includes(c.title.toLowerCase()));
-  return { lines: [...(sure ? (!said && isTh(c.title) ? ['ไทยเรียกว่า' + c.title.replace(/ \(.*\)$/, '')] : []) : ['หมายถึง ' + nameOf(c, ph) + ' รึเปล่า']), ...x], src: from(c), ask: !sure };
+  return { lines: [...(sure ? (!said && isTh(c.title) && !(isTh(ph.join('')) && !c.enTitle) && !/ทำไม|why/i.test(q) ? ['ไทยเรียกว่า' + c.title.replace(/ \(.*\)$/, '')] : []) : ['หมายถึง ' + nameOf(c, ph) + ' รึเปล่า']), ...x], src: from(c), ask: !sure };
 }
 const YES = /^(ใช่|เออ|อือ|อืม|ถูก|yes|yep|นั่นแหละ|อันนั้นแหละ)/i, NO = /^(ไม่ใช่|ไม่|ป่าว|เปล่า|คนละ|อันอื่น|no\b|nope)/i;
 const told = L => { C.said = C.said || new Set(); L.forEach(x => C.said.add(x)); return L; }, old = x => C.said && C.said.has(x);
@@ -221,14 +221,18 @@ async function more(k = 2) { // เล่าต่อจากหน้าเด
   const c = C.page; if (c.lang === 'th') { if (!c.full) { const P = await wiki('th', 'exlimit=1&titles=' + E(c.title)).catch(() => []); if (P[0]) { const seen = new Set([...c.used].map(i => c.L[i])); c.L = chunks(P[0].extract.slice(0, 9000), c.title); c.used = new Set(c.L.map((x, i) => seen.has(x) || i === 0 ? i : -1).filter(i => i >= 0)); } c.full = 1; } const I = c.L.map((_, i) => i).filter(i => !c.used.has(i) && !old(c.L[i]) && [...c.L[i]].length > 24).slice(0, k); I.forEach(i => c.used.add(i)); return I.map(i => c.L[i]); }
   const i = c.S.findIndex((_, i) => !c.used.has(i)); if (i < 0) return []; c.used.add(i); return thai(c.S[i].trim(), '');
 }
-async function whyEn(q) {
+const WHYFULL = /because|caus|due to|result|reason|origin|derive|come from|comes from|came from|carried|dissol|responsible/i, pre4 = k => k.length > 4 ? k.slice(0, 4) : k;
+async function whyEn(q) { // อ่านบทนำก่อน ถ้าไม่มีเหตุผลค่อยอ่านทั้งหน้าของเรื่องที่ตรงสุด
   const s = (isTh(q) ? await tr(q.replace(/(ครับ|ค่ะ|คะ|นะ|หน่อย|อะ|วะ|ให้ฟัง)+$/g, ''), 'th', 'en') : q).replace(/[?.]/g, ''), w = s.toLowerCase().replace(/[^a-z0-9 \-]/g, ' ').split(/\s+/).filter(x => x && !ENSTOP.has(x)); if (!w.length) return null;
-  let best = null; for (const p of [...await list('en', s), ...await list('en', w.join(' '))]) for (const y of sents(p.extract).slice(0, 12)) { if (!CAUSE.test(y) || y.length > 320) continue; const z = y.toLowerCase(), v = w.filter(k => z.includes(st(k))).length / w.length + (w.some(k => p.title.toLowerCase().includes(st(k))) ? .2 : 0); if (v >= .6 && (!best || v > best.v)) best = { v, p, y: y.trim() }; }
+  const L = [...await list('en', s), ...await list('en', w.join(' '))].filter((p, i, a) => a.findIndex(o => o.title === p.title) === i), hit = p => w.some(k => p.title.toLowerCase().includes(pre4(k)));
+  let best = null; const scan = (p, S, re) => { for (const y of S) { if (!re.test(y) || y.length > 320 || y.length < 40) continue; const z = y.toLowerCase(), v = w.filter(k => z.includes(pre4(k))).length / w.length + (hit(p) ? .2 : 0) + (/because|reason|caus|origin/i.test(y) ? .15 : 0); if (v >= .75 && (!best || v > best.v)) best = { v, p, y: y.trim() }; } };
+  for (const p of L) scan(p, sents(p.extract).slice(0, 12), CAUSE);
+  if (!best) for (const p of L.filter(hit).slice(0, 2)) { const F = (await wiki('en', 'exlimit=1&titles=' + E(p.title)).catch(() => []))[0]; if (F) scan(p, sents(F.extract.slice(0, 40000)), WHYFULL); if (best) break; }
   return best;
 }
-async function because() {
+async function because(ok = () => true) {
   const c = C.page, P = (await wiki(c.lang, 'exlimit=1&titles=' + E(c.title)).catch(() => []))[0], T = P ? P.extract.slice(0, 16000) : c.extract;
-  if (c.lang === 'th') { const seen = new Set([...c.used].map(i => c.L[i])), W = chunks(T, c.title).filter(x => /เพราะ|เกิดจาก|สาเหตุ|ทำให้/.test(x) && [...x].length < 160 && !seen.has(x) && !old(x)); return W.slice(0, 1); }
+  if (c.lang === 'th') { const seen = new Set([...c.used].map(i => c.L[i])), W = chunks(T, c.title).filter(x => /เพราะ|เกิดจาก|สาเหตุ|ทำให้/.test(x) && [...x].length < 160 && !seen.has(x) && !old(x) && ok(x)); return W.slice(0, 1); }
   const x = sents(T).filter(x => CAUSE.test(x) && x.length < 300)[0]; return x ? thai(x.trim(), '') : [];
 }
 async function follow(q, id) {

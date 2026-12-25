@@ -83,9 +83,9 @@ dialog::backdrop{background:#0009}
   <h3>แชทในเครื่องนี้</h3><div class="row"><button id="reset" class="sec" type="button">ล้างแชทแล้วเริ่มใหม่</button></div>
 </div></dialog>
 
-<script src="engine.js?v=25c5b378"></script>
-<script src="replies.js?v=25c5b378"></script>
-<script src="research.js?v=25c5b378"></script>
+<script src="engine.js?v=519af10f"></script>
+<script src="replies.js?v=519af10f"></script>
+<script src="research.js?v=519af10f"></script>
 <script>
 {
 const $ = id => document.getElementById(id), R = TA_REPLIES, wait = ms => new Promise(r => setTimeout(r, ms)), KEY = 'tachat.v1';
@@ -198,7 +198,7 @@ $('tsave').onclick = async () => { const q = $('tq').value.trim(), a = $('ta').v
 
 /* ---------- เริ่ม ---------- */
 function newBot(s) { bot = TaBot.create(R, { name: s.name || '', mem: s.mem && typeof s.mem === 'object' ? s.mem : {} }); bot.state.care = s.care && Date.now() - (s.careAt || 0) < 864e5 ? s.care : 0; careAt = bot.state.care ? s.careAt : 0; bot.state.asked = !!s.asked; bot.teach(docs); }
-async function brain() { for (let i = 0; i < 3; i++) { try { const r = await fetch('model.json?v=25c5b378'); if (!r.ok) throw 0; TaBot.load(await r.json()); Research.warm(); ready = true; pump(); return; } catch (e) { await wait(900 * (i + 1)); } } toast('โหลดบอทไม่ขึ้น ลองเปิดหน้านี้ใหม่'); }
+async function brain() { for (let i = 0; i < 3; i++) { try { const r = await fetch('model.json?v=519af10f'); if (!r.ok) throw 0; TaBot.load(await r.json()); Research.warm(); ready = true; pump(); return; } catch (e) { await wait(900 * (i + 1)); } } toast('โหลดบอทไม่ขึ้น ลองเปิดหน้านี้ใหม่'); }
 async function shared() {
   if (!window.claude || !claude.use) return;
   const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]); db = d; owner = !!(u && await u.isOwner());
